@@ -35,7 +35,7 @@ class RiskGrid:
         #                For moving obstacles (nonzero vel) also evaluate at predicted positions
         #                p + vel * t_i, t_i = horizon * i / n_pred, i = 1..n_pred, with weight (1 - 0.5 * i / n_pred);
         #                that obstacle's term is the max over i = 0..n_pred.
-        # mode "binary": R = 10 where d_k < inflate for any k, else 0 (Nav2-like, severity ignored).
+        # mode "binary": R = lethal_cost (100) where d_k < inflate for any k, else 0 (Nav2-like, severity ignored).
         # lethal > 0 (mode "risk"): R = lethal_cost (100) where d_k < lethal, a severity-independent collision
         #   core (robot radius), so touching a low-severity wall is never cheap.
 

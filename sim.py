@@ -65,10 +65,14 @@ def shelf_scenario(seed=None):
     r = np.random.default_rng(seed)
     j = (lambda lo, hi: r.uniform(lo, hi)) if seed is not None else (lambda lo, hi: (lo + hi) / 2)
     depth = j(0.55, 0.75)  # how far the shelf sticks out from the left wall (y=1.15)
+    sx = j(3.5, 4.5)
+    # A low cabinet opposite the shelf makes the floor-level free space lie under the shelf:
+    # a 0.3 m LiDAR slice sees a wide gap on the left, the chest-height shelf leaves only the middle.
     return [
         Obstacle("wall_l", "box", (4.0, 1.2), (4.5, 0.05, 0.6), 1.0),
         Obstacle("wall_r", "box", (4.0, -1.2), (4.5, 0.05, 0.6), 1.0),
-        Obstacle("shelf", "box", (j(3.5, 4.5), 1.15 - depth / 2), (0.4, depth / 2, 0.05), 8.0, z0=0.95),
+        Obstacle("shelf", "box", (sx, 1.15 - depth / 2), (0.4, depth / 2, 0.05), 8.0, z0=0.95),
+        Obstacle("cabinet", "box", (sx, -0.8), (0.4, 0.35, 0.4), 3.0),
         Obstacle("vase", "cylinder", (j(5.5, 6.5), j(-0.6, -0.2)), (0.15, 0.3), 5.0),
     ]
 

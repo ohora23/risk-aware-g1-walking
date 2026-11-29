@@ -57,7 +57,7 @@ def episode(scenario, seed, method, p):
         pose = w.pose()
         pos = w.obstacle_positions()
         body = np.array([[pose[0], pose[1], z] for z in BODY_Z])
-        ref = grid if method == "ours3d" else build_grid("ours3d", obstacles, pos, pose[:2], p)
+        ref = build_grid("ours3d", obstacles, pos, pose[:2], {**p, "lethal": 0.0})  # pure risk, no collision core
         exposure += float(ref.query(body).max()) * dt
         for o in obstacles:
             min_clear[o.name] = min(min_clear[o.name], float(signed_distance(o, pos[o.name], body).min()))

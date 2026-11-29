@@ -50,7 +50,7 @@ class RiskGrid:
         for o in obstacles:
             xy = np.asarray(positions[o.name], float)
             if mode == "binary":
-                data[signed_distance(o, xy, pts) < inflate] = 10.0
+                data[signed_distance(o, xy, pts) < inflate] = lethal_cost  # Nav2-like: inflated = lethal
                 continue
             term = o.severity * np.exp(-np.maximum(signed_distance(o, xy, pts), 0) ** 2 / (2 * sigma**2))
             vel = np.asarray(getattr(o, "vel", (0.0, 0.0)), float)
