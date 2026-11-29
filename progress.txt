@@ -64,3 +64,16 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - Tried: horizon 30/50/60, sidestep seeds 0/0.2/0.4, near-greedy lam 0.01, 512 samples: robot rotates to
   ~+-90 deg in front of the gap but never slides through. Same failure in every variant -> structural.
 - FROZEN params_gap.json sha256 = 75693ca984a8f3974e0d9afe9913d1c712353a64a3864e54c4b1add4e7b37afa  (2026-11-30, before gap eval)
+
+## US-005 — PASS (hierarchical, user decision)
+- gap.py: find_narrow_gap (scan lines across the goal heading in the lethal grid: widest free interval fits
+  depth but not width) + GapPasser (approach -> rotate 90 -> P-control on centerline while side-stepping at
+  0.12 m/s, kp_lat 3, measured gains feed-forward) -> back to MPPI.
+- Bugs found on the way: detector returned None on any line with side walls (fixed); test checked
+  `passer is not None` while done-state was False (fixed). Slide 0.2 m/s / kp_lat 1.5 collided by 7 mm in the
+  perturbed model -> 0.12 / 3.0.
+- test_footprint OK: perfect + perturbed (measured asymmetry, yaw bias, sway) x nominal + seeds 0..4, min true
+  clearance 0.017 m; circular MPPI does not pass.
+- G1 29dof, frozen params_gap.json (75693ca9...): oriented 20/20 clean passes, yaw in gap 88 deg, 22.3 s;
+  circular 0/20 success, 16/20 contact. results_gap.md.
+- Limitation: barrier assumed perpendicular to the robot->goal heading; the detector is a straight-line scan.
