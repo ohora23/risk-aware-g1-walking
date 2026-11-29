@@ -43,3 +43,23 @@ Spec defaults were wrong; each fix verified by trace:
 - corridor: person never came within 0.8 m for any method -> the moving-person risk was NOT exercised by this
   scenario (honest limitation; scenario timing should be redesigned for a future eval, not this frozen one).
 - ours2d == ours3d in corridor (no overhangs), as expected.
+
+## US-005 — IN PROGRESS, blocked (2026-11-30)
+Done:
+- sim.py: model="29dof" option (default stays 12dof so US-004 reproduces). 29dof xml lacked the policy's joint
+  dynamics -> copied armature 0.01 / damping 0.001 / frictionloss 0.1 (without them G1 fell at once).
+  Waist kp300/kd5, arms kp40/kd1, wrists kp10/kd0.2; hold pose elbows 1.0 rad.
+- Measured (mesh vertices, >0.45 m): depth 0.22-0.23 m (x -0.07..+0.16), width 0.37 m (y +-0.185).
+- 29dof walks: 6 s fwd 3.35 m, side 1.62 m, turn 178 deg, no falls.
+- calibrate_gap.py: gx 1.006, gy 0.823, gw 0.786, c_vy_drift -0.087. Lateral is asymmetric (+0.3 -> +0.21,
+  -0.3 -> -0.32) and yaw has a ~-0.04 rad/s bias; a linear model does not capture this.
+- Side-stepping sway across the gap axis: range 0.081 m, std 0.021 m over 4 s, open-loop yaw drift -10.8 deg.
+- mppi.py: footprint (body-frame points), gains, c_vy_drift, sidestep primitive seeds; all default off
+  (test_mppi unchanged: 157 steps, 0.35 m).
+- gap scenario: opening widened 0.30-0.34 -> 0.33-0.36 m after the feasibility check below.
+Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
+- At res 0.1 the lethal core leaves 0.20 m of free centers < 0.23 m depth: impossible -> local grid res 0.05.
+- Feasible pelvis window at yaw 90 deg is only ~7 cm (gap 0.32) / ~8-11 cm (0.33-0.36).
+- Even a hand-made ideal sequence (turn 90, slide) hits the lethal core at step 31 from 2 deg yaw / 2 cm y error.
+- Tried: horizon 30/50/60, sidestep seeds 0/0.2/0.4, near-greedy lam 0.01, 512 samples: robot rotates to
+  ~+-90 deg in front of the gap but never slides through. Same failure in every variant -> structural.

@@ -77,14 +77,36 @@ def shelf_scenario(seed=None):
     ]
 
 
-SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario}
+def gap_scenario(seed=None):
+    """Corridor closed by a full-height partition at x=4 with one opening.
+
+    Opening 0.33-0.36 m: wider than the 29dof G1 depth (0.23 m) and narrower than its width (0.37 m),
+    so the robot only fits through turned sideways.
+    """
+    r = np.random.default_rng(seed)
+    j = (lambda lo, hi: r.uniform(lo, hi)) if seed is not None else (lambda lo, hi: (lo + hi) / 2)
+    g, c = j(0.33, 0.36), j(-0.3, 0.3)
+    top, bot = c + g / 2, c - g / 2
+    return [
+        Obstacle("wall_l", "box", (4.0, 1.2), (4.5, 0.05, 0.6), 1.0),
+        Obstacle("wall_r", "box", (4.0, -1.2), (4.5, 0.05, 0.6), 1.0),
+        Obstacle("part_l", "box", (4.0, (top + 1.15) / 2), (0.05, (1.15 - top) / 2, 0.75), 1.0),
+        Obstacle("part_r", "box", (4.0, (bot - 1.15) / 2), (0.05, (bot + 1.15) / 2, 0.75), 1.0),
+    ]
+
+
+SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario, "gap": gap_scenario}
 
 
 RGBA = {"box": [0.6, 0.6, 0.6, 1], "cylinder": [0.9, 0.5, 0.1, 1], "person": [0.9, 0.2, 0.2, 1]}
 
 
-def build_model(obstacles):
-    spec = mujoco.MjSpec.from_file(str(GYM / "resources/robots/g1_description/scene.xml"))
+def build_model(obstacles, model="12dof"):
+    desc = GYM / "resources/robots/g1_description"
+    if model == "12dof":  # arms fixed forward-bent inside the pelvis body (policy's training model)
+        spec = mujoco.MjSpec.from_file(str(desc / "scene.xml"))
+    else:  # 29dof: same 12 leg joints first, plus waist and arms that we PD-hold (see HOLD_29)
+        spec = mujoco.MjSpec.from_file(str(desc / "g1_29dof.xml"))  # already has floor + light
     for o in obstacles:
         if o.kind == "person":
             # ponytail: mocap body, moved kinematically; no pushing physics needed for the MVP
@@ -104,10 +126,21 @@ def gravity_orientation(q):
     return np.array([2 * (-qz * qx + qw * qy), -2 * (qz * qy + qw * qx), 1 - 2 * (qw * qw + qz * qz)])
 
 
+# 29dof non-leg joints: waist (yaw, roll, pitch) + 2 x arm (shoulder p/r/y, elbow, wrist r/p/y).
+# ponytail: hand-picked hold pose and gains; arm swing is not modelled (policy never saw these arms).
+HOLD_29 = np.zeros(17, np.float32)
+HOLD_29[[6, 13]] = 1.0  # elbows bent 1 rad: measured depth 0.22 m x width 0.37 m above 0.45 m (vs 0.31 at elbow 0)
+_ARM_KP, _ARM_KD = [40, 40, 40, 40, 10, 10, 10], [1, 1, 1, 1, 0.2, 0.2, 0.2]
+KP_HOLD = np.array([300, 300, 300] + _ARM_KP * 2, np.float32)
+KD_HOLD = np.array([5, 5, 5] + _ARM_KD * 2, np.float32)
+
+
 class G1Walker:
-    def __init__(self, obstacles=()):
+    def __init__(self, obstacles=(), model="12dof"):
         self.obstacles = list(obstacles)
-        self.m = build_model(self.obstacles)
+        self.m = build_model(self.obstacles, model)
+        if model != "12dof":  # joint dynamics of the policy's training model (g1_12dof.xml); 29dof xml has none
+            self.m.dof_armature[6:], self.m.dof_damping[6:], self.m.dof_frictionloss[6:] = 0.01, 0.001, 0.1
         self.d = mujoco.MjData(self.m)
         self.m.opt.timestep = CFG["simulation_dt"]
         self.policy = torch.jit.load(str(GYM / "deploy/pre_train/g1/motion.pt"))
@@ -166,7 +199,10 @@ class G1Walker:
         for _ in range(max(1, round(duration / self.m.opt.timestep))):
             for name, mid in self.mocap.items():
                 self.d.mocap_pos[mid][:2] = self.obstacle_positions()[name]
-            self.d.ctrl[:] = (self.target - self.d.qpos[7:]) * self.kps - self.d.qvel[6:] * self.kds
+            na = self.na
+            self.d.ctrl[:na] = (self.target - self.d.qpos[7:7 + na]) * self.kps - self.d.qvel[6:6 + na] * self.kds
+            if self.m.nu > na:
+                self.d.ctrl[na:] = (HOLD_29 - self.d.qpos[7 + na:]) * KP_HOLD - self.d.qvel[6 + na:] * KD_HOLD
             mujoco.mj_step(self.m, self.d)
             self.counter += 1
             if self.counter % self.dec == 0:
@@ -178,8 +214,8 @@ class G1Walker:
         o[:3] = self.d.qvel[3:6] * CFG["ang_vel_scale"]
         o[3:6] = gravity_orientation(self.d.qpos[3:7])
         o[6:9] = cmd * self.cmd_scale
-        o[9:9 + na] = (self.d.qpos[7:] - self.q0) * CFG["dof_pos_scale"]
-        o[9 + na:9 + 2 * na] = self.d.qvel[6:] * CFG["dof_vel_scale"]
+        o[9:9 + na] = (self.d.qpos[7:7 + na] - self.q0) * CFG["dof_pos_scale"]
+        o[9 + na:9 + 2 * na] = self.d.qvel[6:6 + na] * CFG["dof_vel_scale"]
         o[9 + 2 * na:9 + 3 * na] = self.action
         o[9 + 3 * na:9 + 3 * na + 2] = np.sin(2 * np.pi * phase), np.cos(2 * np.pi * phase)
         with torch.no_grad():
@@ -206,4 +242,7 @@ if __name__ == "__main__":
     assert sh.z_range[0] > 0.9 and sh.z_range[1] < 1.1, sh.z_range
     assert corridor_scenario(1)[2].pos != corridor_scenario(2)[2].pos
     G1Walker(shelf_scenario(0))  # shelf scenario compiles
+    gp = {o.name: o for o in gap_scenario()}
+    assert abs((gp["part_l"].pos[1] - gp["part_l"].size[1]) - (gp["part_r"].pos[1] + gp["part_r"].size[1]) - 0.345) < 1e-9
+    G1Walker(gap_scenario(0), model="29dof")
     print("OK")
