@@ -28,9 +28,20 @@ def clearance(pts):
     return np.min(np.stack(d), axis=0)
 
 
+def _g(d):
+    return np.exp(-np.maximum(d, 0) ** 2 / (2 * 0.25**2))
+
+
 def cost(pts):
-    c = np.maximum(clearance(pts), 0)
-    return 10.0 * np.exp(-c**2 / (2 * 0.25**2))
+    """severity-weighted gaussian risk: walls 1, pillars 5 / 10, bar 8 (same form as risk.py mode 'risk')."""
+    r = 1.0 * _g(1.15 - np.abs(pts[..., 1]))
+    for (cx, cy), rad, sev in pillars:
+        r = r + sev * _g(np.hypot(pts[..., 0] - cx, pts[..., 1] - cy) - rad)
+    (bx, by), (hx, hy), (z0, z1) = bar
+    dxy = np.maximum(np.abs(pts[..., 0] - bx) - hx, 0), np.maximum(np.abs(pts[..., 1] - by) - hy, 0)
+    dz = np.maximum(np.maximum(z0 - pts[..., 2], pts[..., 2] - z1), 0)
+    r = r + 8.0 * _g(np.sqrt(dxy[0] ** 2 + dxy[1] ** 2 + dz**2))
+    return np.where(clearance(pts) < 0.1, 100.0, r)  # collision core, as risk.py lethal=0.1
 
 
 assert len(BODY_Z) == 4 and max(BODY_Z) >= 1.1

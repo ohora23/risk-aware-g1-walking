@@ -53,7 +53,7 @@ assert chest > 5.0 and floor < 0.5 * chest, (chest, floor)
 names2d = {o.name for o in slice_2d(sc, z=0.3)}
 assert "shelf" not in names2d and "wall_l" in names2d and "vase" in names2d, names2d
 g2 = RiskGrid.build(slice_2d(sc), spos, center_xy=sh.pos, res=0.1)
-assert g2.query(np.array([[x, y, 1.0]]))[0] < 0.5, "2D slice should not see the shelf"
+assert g2.query(np.array([[x, y, 1.0]]))[0] < 0.1 * chest, "2D slice should not see the shelf (only the nearby wall)"
 
 # performance
 t0 = time.perf_counter()

@@ -36,6 +36,8 @@ class RiskGrid:
         #                p + vel * t_i, t_i = horizon * i / n_pred, i = 1..n_pred, with weight (1 - 0.5 * i / n_pred);
         #                that obstacle's term is the max over i = 0..n_pred.
         # mode "binary": R = 10 where d_k < inflate for any k, else 0 (Nav2-like, severity ignored).
+        # lethal > 0 (mode "risk"): R = lethal_cost (100) where d_k < lethal, a severity-independent collision
+        #   core (robot radius), so touching a low-severity wall is never cheap.
 
     def query(self, pts: np.ndarray) -> np.ndarray
         # pts (..., 3) -> (...,) nearest-voxel lookup, fully vectorized; 0 outside the grid.
@@ -48,17 +50,18 @@ Performance: `build` for 8x6x2 m @0.1 m with 4 obstacles < 50 ms; `query` of 30k
 BODY_Z = (0.1, 0.5, 0.9, 1.2)   # body sample heights (m) along the robot's vertical axis
 
 class MPPI:
-    def __init__(self, horizon=30, dt=0.05, n_samples=256, lam=1.0,
-                 noise=(0.3, 0.15, 0.6), v_max=(0.8, 0.3, 0.8), w_goal=1.0, w_risk=5.0, w_ctrl=0.05,
-                 beta=0.5, seed=0)
+    def __init__(self, horizon=30, dt=0.1, n_samples=256, lam=0.1,
+                 noise=(0.3, 0.15, 0.6), v_max=(0.8, 0.3, 0.8), w_goal=10.0, w_risk=1.0, w_ctrl=0.005, w_term=10.0,
+                 beta=0.5, explore=0.2, seed=0)
     def plan(self, pose, goal, cost_fn) -> np.ndarray   # returns cmd (vx, vy, wz), body frame
         # pose (x, y, yaw); goal (x, y); cost_fn(pts (..., 3)) -> risk (...,), e.g. RiskGrid.query.
         # Rollout: holonomic-in-body-frame unicycle  x += (vx cos - vy sin) dt, y += (vx sin + vy cos) dt, yaw += wz dt.
         # Samples = previous nominal sequence (shifted by one step) + gaussian noise, clipped to +-v_max.
         # Stage cost per sample: w_goal * dist(xy_t, goal) summed over t / horizon
         #   + w_risk * max over (t, BODY_Z) of cost_fn([x_t, y_t, z])
-        #   + w_ctrl * sum ||u||^2.
-        # Weights softmax(-(c - c.min()) / lam); nominal = weighted mean; keep nominal for warm start.
+        #   + w_ctrl * sum ||u||^2  + w_term * terminal dist(xy_H, goal)  (cost-to-go; avoids stand-still deadlock).
+        # Exploration: fraction `explore` of samples use zero mean and 2x noise (escape local minima).
+        # Weights softmax(-(c - c.min()) / (lam * (median(c) - c.min())))  (scale-free, robust to collision outliers); nominal = weighted mean; keep nominal for warm start.
         # Speed cap: r0 = max over BODY_Z of cost_fn at current pose; returned vx, vy scaled by 1 / (1 + beta * r0).
 ```
 Performance: one `plan` call median < 20 ms (256 x 30).
