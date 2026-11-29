@@ -63,3 +63,4 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - Even a hand-made ideal sequence (turn 90, slide) hits the lethal core at step 31 from 2 deg yaw / 2 cm y error.
 - Tried: horizon 30/50/60, sidestep seeds 0/0.2/0.4, near-greedy lam 0.01, 512 samples: robot rotates to
   ~+-90 deg in front of the gap but never slides through. Same failure in every variant -> structural.
+- FROZEN params_gap.json sha256 = 75693ca984a8f3974e0d9afe9913d1c712353a64a3864e54c4b1add4e7b37afa  (2026-11-30, before gap eval)
