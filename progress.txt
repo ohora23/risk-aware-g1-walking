@@ -77,3 +77,9 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - G1 29dof, frozen params_gap.json (75693ca9...): oriented 20/20 clean passes, yaw in gap 88 deg, 22.3 s;
   circular 0/20 success, 16/20 contact. results_gap.md.
 - Limitation: barrier assumed perpendicular to the robot->goal heading; the detector is a straight-line scan.
+
+## Review + cleanup (2026-11-30)
+- architect review: APPROVE (all 5 stories, hashes intact). Findings addressed: dead `sidestep` seeds removed
+  from mppi.py; unused SCENARIOS import removed from eval.py; caveat added to results_gap.md / eval_gap output
+  (circular arm cannot pass by construction; compare is hierarchical vs plain MPPI).
+- Post-cleanup regression: all tests OK; corridor/shelf/gap seed 0 reproduce the frozen CSV rows exactly.

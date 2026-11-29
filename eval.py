@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 
 from run import METHODS, episode, load_params
-from sim import SCENARIOS
 
 HERE = Path(__file__).resolve().parent
 SEEDS = range(20)
@@ -48,6 +47,9 @@ def eval_gap():
         lines.append(f"| {fp} | {sum(r['success'] for r in g)}/{len(g)} | {sum(r['fell'] for r in g)} | "
                      f"{np.mean([bool(r['contacts']) for r in g]):.2f} | {clean}/{len(g)} | "
                      f"{np.mean(yaws) if yaws else float('nan'):.0f} | {np.mean(ok) if ok else float('nan'):.1f} |")
+    lines += ["", "Caveat: the circular arm cannot pass by construction (its lethal radius 0.215 m leaves no free centers in a",
+              "0.33-0.36 m opening) and has no gap mode, so this compares the hierarchical controller against plain MPPI.",
+              "Oriented-footprint MPPI *without* the gap passer also fails (progress.txt, US-005)."]
     (HERE / "results_gap.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     print(json.dumps({"rows": len(rows), "sha256": digest}))

@@ -18,7 +18,7 @@ def body_points(px, py, yaw, footprint):
 class MPPI:
     def __init__(self, horizon=30, dt=0.1, n_samples=256, lam=0.1,
                  noise=(0.3, 0.15, 0.6), v_max=(0.8, 0.3, 0.8), w_goal=10.0, w_risk=1.0, w_ctrl=0.005, w_term=10.0,
-                 beta=0.5, explore=0.2, sidestep=0.0, footprint=((0.0, 0.0),), gains=(1.0, 1.0, 1.0), c_vy_drift=0.0, seed=0):
+                 beta=0.5, explore=0.2, footprint=((0.0, 0.0),), gains=(1.0, 1.0, 1.0), c_vy_drift=0.0, seed=0):
         self.horizon = horizon
         self.dt = dt
         self.n_samples = n_samples
@@ -31,7 +31,6 @@ class MPPI:
         self.beta = beta
         self.w_term = w_term
         self.explore = explore
-        self.sidestep = sidestep  # fraction of samples seeded by "turn +-90 deg, then side-step to goal" primitives
         self.footprint = np.asarray(footprint, float)  # body-frame (x fwd, y left) sample points, (K, 2)
         self.gains = np.asarray(gains, float)          # measured command tracking: v_eff = gains * cmd
         self.c_vy_drift = c_vy_drift                   # measured forward drift per |vy| while side-stepping
@@ -52,20 +51,6 @@ class MPPI:
         k = int(n * self.explore)
         mean[:k] = 0.0
         noise[:k] *= 2.0
-        # narrow-passage seeds: random search rarely finds "rotate ~90 deg, align, slide sideways" on its own.
-        # The risk cost still decides whether a side-step sample wins; nothing forces it.
-        ks = int(n * self.sidestep)
-        if ks:
-            heading = np.arctan2(g[1] - pose[1], g[0] - pose[0])
-            for i, side in enumerate((1.0, -1.0)):
-                rows = slice(k + i * (ks // 2), k + (i + 1) * (ks // 2))
-                err = np.arctan2(np.sin(heading + side * np.pi / 2 - pose[2]), np.cos(heading + side * np.pi / 2 - pose[2]))
-                n_turn = int(min(h, abs(err) / (0.8 * self.v_max[2] * dt) + 1))
-                prim = np.zeros((h, 3))
-                prim[:n_turn, 2] = np.sign(err) * 0.8 * self.v_max[2]
-                prim[n_turn:, 1] = -side * 0.9 * self.v_max[1]  # facing +-90 deg: goal lies to the right/left
-                mean[rows] = prim
-                noise[rows] *= 0.3
         samples = np.clip(mean + noise, -self.v_max, self.v_max)
 
         px = np.full(n, pose[0])
