@@ -181,3 +181,8 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   these methods is the pelvis column + lethal 0.25 m, which does not cover the 0.37 m forearm reach, so the hands
   brush a standing person. Fix options: oriented footprint with the measured 12dof extents, or the 29dof model
   with arms held (forward reach 0.16 m). Not applied yet.
+- v3 footprint fix: body12 = rectangle x -0.07..+0.38, y +-0.18 (9 points) at all body heights + margin 0.12
+  (0.08 missed a 0.05 m side gap: nearest-voxel quantisation up to 0.05/axis at res 0.1). tests/test_body12.py OK
+  (person 0.40 m ahead lethal with body12, missed by the old pelvis+0.25; not lethal at 0.70; side 0.05 m flagged).
+  Spot check: crossing_yield ours4d seeds 6/8/24 contact-free (0.57-0.61 m); crossing (non-yield) seed 3 still touches.
+- FROZEN params_v3.json sha256 = 76dab46310cfca93914b271d982bfd751b68cc1296901815b61e29b5d9f690ae ; params_perc_v3.json sha256 = 3292be3ba6d285e5775bc81890bd08b4f72215477a5ca49e99a6b8d444924077  (= v2 + body12_margin)

@@ -22,7 +22,10 @@ HERE = Path(__file__).resolve().parent
 METHODS = ("ours3d", "ours2d", "binary2d", "ours3d_nopred", "ours4d")
 # nopred: people at their current position only; 4d: people out of the grid, evaluated per rollout time in MPPI
 PERC_METHODS = ("perc3d", "perc2d", "perc3d_drift", "perc4d")  # risk from the head depth camera map (perception.py)
-FOOTPRINTS = ("point", "circular", "oriented")
+FOOTPRINTS = ("point", "circular", "oriented", "body12")
+# body12: measured g1_12dof outline incl. the forward-fixed forearms (x -0.07..+0.38, y +-0.18; progress.txt),
+# one conservative rectangle at every body height. The pelvis column + 0.25 m ('point') missed the 0.37 m forearms.
+BODY12 = [(x, y) for x in (-0.07, 0.155, 0.38) for y in (-0.18, 0.0, 0.18)]
 ORIENTED = [(x, y) for x in (X_BACK, (X_BACK + X_FRONT) / 2, X_FRONT) for y in (-HALF_W, 0.0, HALF_W)]
 
 
@@ -96,6 +99,9 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
     if footprint == "oriented":
         m.update(footprint=ORIENTED, gains=p.get("gains", (1, 1, 1)), c_vy_drift=p.get("c_vy_drift", 0.0))
         lethal = margin
+    elif footprint == "body12":
+        m.update(footprint=BODY12)
+        lethal = p["body12_margin"]
     else:
         lethal = HALF_W + margin if footprint == "circular" else p["lethal"]
     if method.endswith("4d"):

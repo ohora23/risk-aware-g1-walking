@@ -108,25 +108,28 @@ def eval_perc():
 
 
 def job_cross(args):
-    seed, m, pf, sc = args
-    return episode(sc, seed, m, load_params(HERE / pf))
+    seed, m, pf, sc, fp = args
+    return episode(sc, seed, m, load_params(HERE / pf), fp)
 
 
-def eval_crossing(seeds=range(30), scenario="crossing"):
+def eval_crossing(seeds=range(30), scenario="crossing", footprint="point"):
     """A person crosses the robot's path (timed to meet it). Frozen v2 params; methods incl. no-prediction ablation."""
-    dig = {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest() for f in ("params.json", "params_perc.json")}
-    arms = [("ours3d", "params.json"), ("ours3d_nopred", "params.json"), ("binary2d", "params.json"),
-            ("ours4d", "params.json"), ("perc3d", "params_perc.json"), ("perc4d", "params_perc.json")]
-    jobs = [(s, m, pf, scenario) for m, pf in arms for s in seeds]
+    v = "_v3" if footprint == "body12" else ""
+    pg, pp = f"params{v}.json", f"params_perc{v}.json"
+    dig = {"params.json": hashlib.sha256((HERE / pg).read_bytes()).hexdigest(),
+           "params_perc.json": hashlib.sha256((HERE / pp).read_bytes()).hexdigest()}
+    arms = [("ours3d", pg), ("ours3d_nopred", pg), ("binary2d", pg), ("ours4d", pg), ("perc3d", pp), ("perc4d", pp)]
+    jobs = [(s, m, pf, scenario, footprint) for m, pf in arms for s in seeds]
+    scenario_out = scenario + ("_body12" if footprint == "body12" else "")
     with ProcessPoolExecutor(max_workers=8) as ex:
         rows = list(ex.map(job_cross, jobs))
     cols = ["seed", "method", "success", "fell", "contacts", "time", "risk_exposure", "person_clear"]
-    with open(HERE / f"results_{scenario}.csv", "w", newline="") as f:
+    with open(HERE / f"results_{scenario_out}.csv", "w", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         wr.writeheader()
         for r in rows:
             wr.writerow({**r, "contacts": ";".join(r["contacts"]), "person_clear": r["min_clear"]["person"]})
-    lines = [f"params.json `{dig['params.json'][:16]}…`, params_perc.json `{dig['params_perc.json'][:16]}…` (v2, unchanged)", "",
+    lines = [f"footprint {footprint}; {pg} `{dig['params.json'][:16]}…`, {pp} `{dig['params_perc.json'][:16]}…`", "",
              "| method | success | falls | person contact | min distance to person (m): mean / p10 / worst | < 0.5 m | risk exposure | time (s, successes) |",
              "|---|---|---|---|---|---|---|---|"]
     for m, _ in arms:
@@ -137,7 +140,7 @@ def eval_crossing(seeds=range(30), scenario="crossing"):
                      f"{sum('person' in r['contacts'] for r in g)}/{len(g)} | {d.mean():.2f} / {np.quantile(d, 0.1):.2f} / {d.min():.2f} | "
                      f"{(d < 0.5).mean():.2f} | {np.mean([r['risk_exposure'] for r in g]):.2f} | {np.mean(ok) if ok else float('nan'):.1f} |")
     # regression: the old corridor scenario (person far from the path) with the 4D methods
-    cj = [] if scenario != "crossing" else [("corridor", s_, m, "point", pf) for m, pf in (("ours4d", "params.json"), ("perc4d", "params_perc.json"))
+    cj = [] if (scenario != "crossing" or footprint != "point") else [("corridor", s_, m, "point", pf) for m, pf in (("ours4d", "params.json"), ("perc4d", "params_perc.json"))
           for s_ in SEEDS]
     with ProcessPoolExecutor(max_workers=8) as ex:
         crow = list(ex.map(job_perc, cj))
@@ -148,12 +151,16 @@ def eval_crossing(seeds=range(30), scenario="crossing"):
         lines.append(f"- {m}: success {sum(r['success'] for r in g)}/20, contacts {sum(bool(r['contacts']) for r in g)}, "
                      f"falls {sum(r['fell'] for r in g)}, min person distance {min(r['min_clear']['person'] for r in g):.2f} m, "
                      f"time {np.mean([r['time'] for r in g if r['success']]):.1f} s")
-    (HERE / f"results_{scenario}.md").write_text("\n".join(lines) + "\n")
+    (HERE / f"results_{scenario_out}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 
 if __name__ == "__main__":
     import sys
+    if "--body12" in sys.argv:  # v3 footprint: both crossing conditions
+        eval_crossing(scenario="crossing", footprint="body12")
+        eval_crossing(scenario="crossing_yield", footprint="body12")
+        raise SystemExit
     if "--crossing-yield" in sys.argv:
         eval_crossing(scenario="crossing_yield")
         raise SystemExit
