@@ -1,5 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Risk-Aware G1 Walking</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
+<meta property="og:title" content="Risk-Aware Walking for the Unitree G1">
+<meta property="og:description" content="3D risk map, spatio-temporal MPPI and narrow-gap side-stepping on a pretrained G1 walking policy (MuJoCo).">
+<meta property="og:image" content="https://ohora23.github.io/risk-aware-g1-walking/thumb.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -54,14 +62,16 @@ footer{font-size:14px;color:var(--mute)}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:12px}.stat:first-child{border-top:1px solid var(--rule)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:nth-child(3){border-left:0}.steps div:nth-child(n+3){border-top:1px solid var(--rule)}}
 @media(max-width:600px){.stats,.grid,.two,.steps{grid-template-columns:1fr}.steps div{border-left:0;border-top:1px solid var(--rule)}.steps div:first-child{border-top:0}}
 </style>
+</head>
+<body>
 
 <section class="band"><div class="wrap">
   <h1>Risk-Aware Walking for the Unitree G1</h1>
   <p class="pitch">A planning layer for a pretrained humanoid walking policy: a 3D risk map that knows which obstacles matter and at what height, MPPI that compares the robot and a moving person at the same future time, and a side-step mode for gaps narrower than the robot's shoulders. The walking policy itself is never retrained.</p>
   <div class="links">
-    <a class="pri" href="https://claude.ai/artifact/7w14DE41x9QLFvijZnWrmS">Technical report</a>
-    <a href="https://claude.ai/artifact/4myzWS4qEf2GdYCCAzDGwB">Results with videos</a>
+    <a class="pri" href="technical_report.html">Technical report</a>
     <a href="https://github.com/ohora23/risk-aware-g1-walking">Code on GitHub</a>
+    <a href="https://ohora23.github.io/">All projects</a>
   </div>
   <div class="hero">
     <figure>
@@ -114,3 +124,5 @@ footer{font-size:14px;color:var(--mute)}
 </div></section>
 
 <footer class="band"><div class="wrap">ohora23 · November 2026 · Apache-2.0 · <a href="https://github.com/ohora23/risk-aware-g1-walking">github.com/ohora23/risk-aware-g1-walking</a></div></footer>
+</body>
+</html>

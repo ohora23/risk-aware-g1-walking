@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Risk-Aware G1 Walking — Technical Report</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,11 +55,13 @@ pre{background:var(--panel);padding:12px 14px;overflow-x:auto;font-size:13px;lin
 .refs li{font-size:15px}
 @media(max-width:640px){body{font-size:16px}.imgs{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 5px}}
 </style>
+</head>
+<body>
 
 <main class="page">
 <div class="col">
 <h1>Risk-Aware Walking for a Humanoid on a Pretrained Policy: 3D Risk Maps, Spatio-Temporal MPPI and Narrow-Gap Side-Stepping</h1>
-<p class="meta">Technical report · ohora23 · 30 November 2026 · Code: <a href="https://github.com/ohora23/risk-aware-g1-walking">github.com/ohora23/risk-aware-g1-walking</a> (Apache-2.0) · Simulation: MuJoCo, Unitree G1</p>
+<p class="meta">Technical report · ohora23 · 30 November 2026 · Code: <a href="https://github.com/ohora23/risk-aware-g1-walking">github.com/ohora23/risk-aware-g1-walking</a> (Apache-2.0) · <a href="index.html">Project page</a> · Simulation: MuJoCo, Unitree G1</p>
 
 <div class="abstract"><h2>Abstract</h2>
 <p>We replace only the planning layer above a pretrained, velocity-commanded humanoid walking policy and leave the policy untouched. The layer builds a dense 3D risk grid in which each obstacle contributes a severity-weighted Gaussian of its distance at every body height, plus a severity-independent collision core, and plans with sampling-based MPPI. Three additions matter in the experiments: (i) height-aware risk avoids a chest-height overhang that 2D methods hit (0/20 vs 1/20 collisions); (ii) evaluating moving people at their predicted position <em>at each rollout time</em> instead of smearing their future path into the map cuts person contacts from 18/30 to 3/30 and falls from 3 to 0, and to 0/30 when the person yields; (iii) a rule-based narrow-gap mode side-steps a 0.33–0.36 m opening 20/20 where plain MPPI never finds the centimetre-level alignment. The risk grid can also be built from a noisy virtual depth camera with a voxel map and unknown-space risk, matching the ground-truth map on the overhang task. All results come from frozen-parameter batch evaluations (1,000+ episodes); negative results and superseded versions are reported.</p></div>
@@ -311,3 +318,5 @@ for t in tests/test_*.py; do python $t; done</pre>
 </ol>
 </div>
 </main>
+</body>
+</html>
