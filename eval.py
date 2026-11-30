@@ -116,7 +116,7 @@ def eval_crossing(seeds=range(30)):
     """A person crosses the robot's path (timed to meet it). Frozen v2 params; methods incl. no-prediction ablation."""
     dig = {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest() for f in ("params.json", "params_perc.json")}
     arms = [("ours3d", "params.json"), ("ours3d_nopred", "params.json"), ("binary2d", "params.json"),
-            ("perc3d", "params_perc.json")]
+            ("ours4d", "params.json"), ("perc3d", "params_perc.json"), ("perc4d", "params_perc.json")]
     jobs = [(s, m, pf) for m, pf in arms for s in seeds]
     with ProcessPoolExecutor(max_workers=8) as ex:
         rows = list(ex.map(job_cross, jobs))
@@ -136,6 +136,17 @@ def eval_crossing(seeds=range(30)):
         lines.append(f"| {m} | {sum(r['success'] for r in g)}/{len(g)} | {sum(r['fell'] for r in g)} | "
                      f"{sum('person' in r['contacts'] for r in g)}/{len(g)} | {d.mean():.2f} / {np.quantile(d, 0.1):.2f} / {d.min():.2f} | "
                      f"{(d < 0.5).mean():.2f} | {np.mean([r['risk_exposure'] for r in g]):.2f} | {np.mean(ok) if ok else float('nan'):.1f} |")
+    # regression: the old corridor scenario (person far from the path) with the 4D methods
+    cj = [("corridor", s_, m, "point", pf) for m, pf in (("ours4d", "params.json"), ("perc4d", "params_perc.json"))
+          for s_ in SEEDS]
+    with ProcessPoolExecutor(max_workers=8) as ex:
+        crow = list(ex.map(job_perc, cj))
+    lines += ["", "Corridor regression (20 seeds):", ""]
+    for m in ("ours4d", "perc4d"):
+        g = [r for r in crow if r["method"] == m]
+        lines.append(f"- {m}: success {sum(r['success'] for r in g)}/20, contacts {sum(bool(r['contacts']) for r in g)}, "
+                     f"falls {sum(r['fell'] for r in g)}, min person distance {min(r['min_clear']['person'] for r in g):.2f} m, "
+                     f"time {np.mean([r['time'] for r in g if r['success']]):.1f} s")
     (HERE / "results_crossing.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

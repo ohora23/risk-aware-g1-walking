@@ -154,3 +154,13 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   static + current-time risk only. perc3d's better numbers are not explained yet (hypothesis: lagging EMA velocity
   shrinks the smear and the unknown-space slowdown delays arrival).
 - Note: many contacts are the person (mocap, does not yield) walking into a slowed or stopped robot.
+
+## v3: spatio-temporal ("4D") person cost (user direction, 2026-11-30)
+- mppi.dynamic_risk + MPPI.plan(agents=...): moving agents (x, y, vx, vy, severity, radius) evaluated at each
+  rollout step's time t_k = (k+1) dt at their constant-velocity prediction; sigma widens by dyn_sigma_v * t (0.15);
+  lethal core at the same radius as static. Speed cap uses the present (t = 0) only. Methods ours4d (GT current
+  velocity) / perc4d (tracker velocity): people removed from the grid. Old methods untouched.
+- tests/test_dynamic.py (criteria fixed before running): kinematic crossing, offsets -1/0/+1 s:
+  4D min dist 0.43/0.34/0.62 m (all > 0.3, fastest); smear 0.37/0.20/-0.13; nopred 0.35/-0.09/0.50 -> OK.
+- No parameter tuning on crossing seeds (spot check only: ours4d seeds 2/7/13 contact-free where ours3d touched;
+  seed 3 still touches; perc4d touched on 2 and 4). Frozen by commit; params files unchanged (v2).

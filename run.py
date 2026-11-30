@@ -19,8 +19,9 @@ from risk import RiskGrid, signed_distance, slice_2d
 from sim import GOAL, SCENARIOS, G1Walker
 
 HERE = Path(__file__).resolve().parent
-METHODS = ("ours3d", "ours2d", "binary2d", "ours3d_nopred")  # nopred: people at their current position only
-PERC_METHODS = ("perc3d", "perc2d", "perc3d_drift")  # risk from the head depth camera map (perception.py)
+METHODS = ("ours3d", "ours2d", "binary2d", "ours3d_nopred", "ours4d")
+# nopred: people at their current position only; 4d: people out of the grid, evaluated per rollout time in MPPI
+PERC_METHODS = ("perc3d", "perc2d", "perc3d_drift", "perc4d")  # risk from the head depth camera map (perception.py)
 FOOTPRINTS = ("point", "circular", "oriented")
 ORIENTED = [(x, y) for x in (X_BACK, (X_BACK + X_FRONT) / 2, X_FRONT) for y in (-HALF_W, 0.0, HALF_W)]
 
@@ -33,6 +34,9 @@ def build_grid(method, obstacles, positions, center, p, lethal=None):
     kw = dict(center_xy=center, size=tuple(p["grid_size"]), res=p["res"], sigma=p["sigma"],
               horizon=p["pred_horizon"], n_pred=p["n_pred"])
     lethal = p["lethal"] if lethal is None else lethal
+    if method == "ours4d":  # static obstacles only; people go to MPPI as time-indexed agents
+        static = [o for o in obstacles if o.kind != "person"]
+        return RiskGrid.build(static, positions, mode="risk", lethal=lethal, **kw)
     if method == "ours3d_nopred":
         return RiskGrid.build(obstacles, positions, mode="risk", lethal=lethal, **{**kw, "n_pred": 0})
     if method == "ours3d":
@@ -55,6 +59,8 @@ class Perceiver:
         self.people = PeopleTracker()
         self.tmpl = Obstacle("person", "person", (0.0, 0.0), (0.25, 0.85), 10.0)
         self.slice_z = p["lidar_z"] if method == "perc2d" else None
+        self.four_d = method == "perc4d"
+        self.agents = np.zeros((0, 6))
         self.q, self.p = q, p
 
     def __call__(self, w, lethal):
@@ -67,7 +73,9 @@ class Perceiver:
         self.map.update(pts, cls, cam)
         self.map.clear_footprint(est[:2])
         people = self.people.update(pts, gid, self.sens.geom_name, cls, w.t)
-        grid = risk_from_map(self.map, est[:2], people, self.tmpl, size=tuple(self.p["grid_size"]),
+        self.agents = np.array([[*v["pos"], *v["vel"], self.tmpl.severity, self.tmpl.size[0]]
+                                for v in people.values()]).reshape(-1, 6)
+        grid = risk_from_map(self.map, est[:2], {} if self.four_d else people, self.tmpl, size=tuple(self.p["grid_size"]),
                              sigma=self.p["sigma"], lethal=lethal, s_unknown=self.q["s_unknown"],
                              horizon=self.p["pred_horizon"], n_pred=self.p["n_pred"], slice_z=self.slice_z)
         self.last = dict(grid=grid, est=est, depth=self.sens.last_depth)  # for visualisation
@@ -90,6 +98,8 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
         lethal = margin
     else:
         lethal = HALF_W + margin if footprint == "circular" else p["lethal"]
+    if method.endswith("4d"):
+        m.update(dyn_sigma=p["sigma"], dyn_lethal=lethal, dyn_sigma_v=p.get("dyn_sigma_v", 0.15))
     ctrl = MPPI(seed=seed, **m)
     passer, yaw_in_gap = None, []
     perceiver = Perceiver(w, method, p) if perc_method else None
@@ -110,6 +120,12 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             goal_plan = goal  # fixed in the map frame (= world at start); drift makes the robot aim off it
         else:
             grid, pose_plan, goal_plan = build_grid(method, w.current_obstacles(), pos, pose[:2], p, lethal), pose, goal
+        agents = None
+        if method == "ours4d":
+            agents = np.array([[*pos[o.name], *o.vel, o.severity, o.size[0]]
+                               for o in w.current_obstacles() if o.kind == "person"]).reshape(-1, 6)
+        elif method == "perc4d":
+            agents = perceiver.agents
         pose = pose_plan
         u = None
         if footprint == "oriented" and passer is None:
@@ -123,7 +139,7 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             if u is None:  # through: back to MPPI with a fresh warm start; a gap is passed only once
                 passer, ctrl = False, MPPI(seed=seed, **m)
         if u is None:
-            u = ctrl.plan(pose, goal_plan, grid.query)
+            u = ctrl.plan(pose, goal_plan, grid.query, agents=agents)
         cmd = p["lowpass_alpha"] * u + (1 - p["lowpass_alpha"]) * cmd
         cmd = np.clip(cmd, -v_max, v_max)
         w.step(cmd, dt)
