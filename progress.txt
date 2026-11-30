@@ -136,3 +136,21 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
 - v2 evals (320): GT shelf 3D 0/20 vs 2D 1/20 each; camera shelf 3D 0/20, 2D 0/20 (worst 0.22 m) -> the 3D edge
   is not visible on the camera map this time; gap GT 20/20, camera 20/20, camera+drift 17/20 (1 contact).
   Report v3 published with re-rendered videos (camera shelf comparison on seed 5).
+
+## Crossing scenario (2026-11-30, user request) — person timed to meet the robot, frozen v2 params, 30 seeds
+- sim.crossing_scenario: doorways in both walls at x_cross 4.5-5.5; person 0.6-1.0 m/s, starts so it reaches the
+  centreline when a 0.6 m/s robot would, +-1.5 s. Planners see only the person's CURRENT velocity (0 while waiting).
+  New ablation ours3d_nopred (n_pred 0). v2 corridor/shelf seed 0 reproduce unchanged.
+- results_crossing.md: ours3d 25/30 success, 5 falls, person contact 23/30, min dist 0.27/0.16/0.06 (mean/p10/worst)
+  ours3d_nopred 28/30, 2 falls, 16/30; binary2d 28/30, 2 falls, 13/30; perc3d 30/30, 0 falls, 14/30, 0.48/0.27/0.13.
+  -> NEGATIVE RESULT: prediction as implemented makes it worse.
+- Diagnosis (first-contact probe, seeds 2/7/13/19/24): ours3d is ON the crossing line (x - x_cross -0.02..+0.13)
+  at 0.24-0.27 m/s and has stepped to +y, i.e. into the person's direction of travel; nopred contacts happen at
+  full speed 0.2-0.6 m before the line. Cause: the prediction smears the whole future sweep into ONE static field
+  (max over predicted positions, decaying weights) -> the speed cap slows the robot exactly in the crossing zone and
+  the decay makes "away from the current position" point into the predicted path.
+- Proposed v3 (not implemented): time-indexed dynamic cost — at MPPI rollout step k evaluate the person at its
+  predicted position at time k*dt (spatio-temporal), keep the static grid for static obstacles; speed cap from
+  static + current-time risk only. perc3d's better numbers are not explained yet (hypothesis: lagging EMA velocity
+  shrinks the smear and the unknown-space slowdown delays arrival).
+- Note: many contacts are the person (mocap, does not yield) walking into a slowed or stopped robot.
