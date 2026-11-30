@@ -164,3 +164,8 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   4D min dist 0.43/0.34/0.62 m (all > 0.3, fastest); smear 0.37/0.20/-0.13; nopred 0.35/-0.09/0.50 -> OK.
 - No parameter tuning on crossing seeds (spot check only: ours4d seeds 2/7/13 contact-free where ours3d touched;
   seed 3 still touches; perc4d touched on 2 and 4). Frozen by commit; params files unchanged (v2).
+- Yielding person (user assumption, 2026-11-30): Obstacle.yield_dist; a yielding person stops while the robot is
+  ahead in its lane within 0.5 m (person surface to pelvis + 0.2 m), resumes when clear; integrated per physics
+  step only for yielding people (non-yielding keep the closed form -> v2/crossing results bit-identical, checked
+  corridor s0 and crossing s2). Planners see velocity 0 while it yields. Scenario crossing_yield; unit check: person
+  walking at a standing robot stops at gap 0.461 m, no contact.

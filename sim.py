@@ -32,6 +32,7 @@ class Obstacle:
     vel: tuple = (0.0, 0.0)  # person only: constant velocity (m/s)
     z0: float = 0.0          # bottom height (m); > 0 for overhangs such as a wall-mounted shelf
     t0: float = 0.0          # person only: stands still until t0, then walks at vel
+    yield_dist: float = 0.0  # person only: > 0 -> stops while the robot is ahead within this gap (m), then resumes
 
     @property
     def z_range(self):
@@ -96,7 +97,7 @@ def gap_scenario(seed=None):
     ]
 
 
-def crossing_scenario(seed=None, v_robot=0.6):
+def crossing_scenario(seed=None, v_robot=0.6, yield_dist=0.0):
     """A person crosses the corridor through doorways in both walls, timed to meet the robot.
 
     The person waits in the right doorway and starts so that it reaches the corridor centreline when a robot
@@ -113,11 +114,17 @@ def crossing_scenario(seed=None, v_robot=0.6):
         a, b = (-0.5, xp - door), (xp + door, 8.5)
         walls += [Obstacle(f"wall_{side}a", "box", ((a[0] + a[1]) / 2, y), ((a[1] - a[0]) / 2, 0.05, 0.6), 1.0),
                   Obstacle(f"wall_{side}b", "box", ((b[0] + b[1]) / 2, y), ((b[1] - b[0]) / 2, 0.05, 0.6), 1.0)]
-    return walls + [Obstacle("person", "person", (xp, y_start), (0.25, 0.85), 10.0, (0.0, v), t0=t0)]
+    return walls + [Obstacle("person", "person", (xp, y_start), (0.25, 0.85), 10.0, (0.0, v), t0=t0,
+                             yield_dist=yield_dist)]
+
+
+def crossing_yield_scenario(seed=None):
+    """Same as crossing, but the person stops 0.5 m before the robot when walking toward it."""
+    return crossing_scenario(seed, yield_dist=0.5)
 
 
 SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario, "gap": gap_scenario,
-             "crossing": crossing_scenario}
+             "crossing": crossing_scenario, "crossing_yield": crossing_yield_scenario}
 
 
 RGBA = {"box": [0.6, 0.6, 0.6, 1], "cylinder": [0.9, 0.5, 0.1, 1], "person": [0.9, 0.2, 0.2, 1]}
@@ -179,6 +186,7 @@ class G1Walker:
         self.target = self.q0.copy()
         self.obs = np.zeros(CFG["num_obs"], np.float32)
         self.counter = 0
+        self._walked = {}  # yielding people: seconds actually walked
         self.mocap = {o.name: self.m.body(o.name).mocapid[0] for o in self.obstacles if o.kind == "person"}
         robot_geoms = {i for i in range(self.m.ngeom) if self.m.geom_bodyid[i] != 0 and self.m.body_mocapid[self.m.geom_bodyid[i]] < 0}
         self.obstacle_geoms = {self.m.geom(o.name).id: o for o in self.obstacles if o.kind != "person"}
@@ -206,13 +214,38 @@ class G1Walker:
         """Current (x, y) of each obstacle, persons moved along their constant velocity."""
         out = {}
         for o in self.obstacles:
-            walked = max(self.t - o.t0, 0.0) if o.kind == "person" else 0.0
+            if o.kind == "person" and o.yield_dist > 0:
+                walked = self._walked.get(o.name, 0.0)  # integrated: a yielding person may pause
+            else:
+                walked = max(self.t - o.t0, 0.0) if o.kind == "person" else 0.0  # closed form (bit-identical to v2)
             out[o.name] = np.array(o.pos) + np.array(o.vel) * walked
         return out
 
+    def _blocked(self, o, pos):
+        """A yielding person stops while the robot is ahead of it, in its walking lane, within yield_dist of it.
+        The gap is person surface to robot body (pelvis + 0.2 m)."""
+        v = np.array(o.vel, float)
+        sp = np.linalg.norm(v)
+        if sp == 0:
+            return False
+        d = np.array(self.d.qpos[:2]) - pos
+        along, across = d @ v / sp, abs(d[0] * v[1] - d[1] * v[0]) / sp
+        return along > 0 and across < o.size[0] + 0.4 and np.linalg.norm(d) - o.size[0] - 0.2 <= o.yield_dist
+
+    def _advance_people(self, dt):
+        for o in self.obstacles:
+            if o.kind == "person" and o.yield_dist > 0 and self.t >= o.t0:
+                pos = np.array(o.pos) + np.array(o.vel) * self._walked.get(o.name, 0.0)
+                if not self._blocked(o, pos):
+                    self._walked[o.name] = self._walked.get(o.name, 0.0) + dt
+
     def current_obstacles(self):
-        """Obstacles with the velocity they have *now* (0 for a person still waiting): what a planner may know."""
-        return [replace(o, vel=(0.0, 0.0)) if o.kind == "person" and self.t < o.t0 else o for o in self.obstacles]
+        """Obstacles with the velocity they have *now* (0 while waiting or yielding): what a planner may know."""
+        out, pos = [], self.obstacle_positions()
+        for o in self.obstacles:
+            still = o.kind == "person" and (self.t < o.t0 or (o.yield_dist > 0 and self._blocked(o, pos[o.name])))
+            out.append(replace(o, vel=(0.0, 0.0)) if still else o)
+        return out
 
     def contacts(self):
         """Names of obstacles the robot is touching right now."""
@@ -227,6 +260,7 @@ class G1Walker:
         """Hold body-frame velocity command [vx, vy, wz] for `duration` seconds."""
         cmd = np.asarray(cmd, np.float32)
         for _ in range(max(1, round(duration / self.m.opt.timestep))):
+            self._advance_people(self.m.opt.timestep)
             for name, mid in self.mocap.items():
                 self.d.mocap_pos[mid][:2] = self.obstacle_positions()[name]
             na = self.na
