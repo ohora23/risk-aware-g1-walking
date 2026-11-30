@@ -1,0 +1,51 @@
+{
+ "shelf_s4_ours3d": {
+  "scenario": "shelf",
+  "seed": 4,
+  "method": "ours3d",
+  "footprint": "point",
+  "success": true,
+  "time": 15.0,
+  "contacts": [],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.45
+ },
+ "shelf_s4_ours2d": {
+  "scenario": "shelf",
+  "seed": 4,
+  "method": "ours2d",
+  "footprint": "point",
+  "success": true,
+  "time": 26.8,
+  "contacts": [
+   "shelf"
+  ],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.078
+ },
+ "gap_s0_oriented": {
+  "scenario": "gap",
+  "seed": 0,
+  "method": "ours3d",
+  "footprint": "oriented",
+  "success": true,
+  "time": 22.5,
+  "contacts": [],
+  "yaw_in_gap": 89.4,
+  "min_clear_top": 1.142
+ },
+ "gap_s0_circular": {
+  "scenario": "gap",
+  "seed": 0,
+  "method": "ours3d",
+  "footprint": "circular",
+  "success": false,
+  "time": 60.0,
+  "contacts": [
+   "part_l",
+   "part_r"
+  ],
+  "yaw_in_gap": null,
+  "min_clear_top": 1.024
+ }
+}

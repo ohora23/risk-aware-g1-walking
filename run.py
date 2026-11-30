@@ -36,7 +36,7 @@ def build_grid(method, obstacles, positions, center, p, lethal=None):
     return RiskGrid.build(slice_2d(obstacles, z=p["lidar_z"]), positions, mode="binary", inflate=p["inflate"], **kw)
 
 
-def episode(scenario, seed, method, p, footprint="point"):
+def episode(scenario, seed, method, p, footprint="point", on_step=None):
     """footprint: "point" (US-004: pelvis column + lethal radius p["lethal"]), "circular" (column, lethal =
     half width + margin), "oriented" (measured body rectangle + margin, with narrow-gap passing mode)."""
     obstacles = SCENARIOS[scenario](seed)
@@ -87,6 +87,8 @@ def episode(scenario, seed, method, p, footprint="point"):
         for o in obstacles:
             min_clear[o.name] = min(min_clear[o.name], float(signed_distance(o, pos[o.name], body).min()))
         contacts |= w.contacts()
+        if on_step:
+            on_step(w, passer.mode if passer else "mppi")
         if w.fallen():
             break
         if np.hypot(*(pose[:2] - goal)) < p["goal_tol"]:
