@@ -169,3 +169,7 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   step only for yielding people (non-yielding keep the closed form -> v2/crossing results bit-identical, checked
   corridor s0 and crossing s2). Planners see velocity 0 while it yields. Scenario crossing_yield; unit check: person
   walking at a standing robot stops at gap 0.461 m, no contact.
+- v3 crossing eval (non-yielding person, 30 seeds, frozen at 9f59693): ours4d 30/30, 0 falls, person contact 11/30
+  (ours3d 23/30, 5 falls), mean min dist 0.40 m, fastest 14.1 s; perc4d 30/30, 0 falls, 7/30 contacts, 0.66 m mean,
+  0.30 within 0.5 m (best). Corridor regression 20/20 contact-free for both. Remaining contacts: a non-yielding
+  person walks into the robot (e.g. seed 3 for every method).
