@@ -3,7 +3,7 @@
 Wraps unitree_rl_gym's pretrained G1 policy (deploy_mujoco.py loop) as
 `G1Walker.step(cmd)` so a planner can drive it headless.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import mujoco
@@ -31,6 +31,7 @@ class Obstacle:
     severity: float      # cost of hitting it (wall 1 ... person 10)
     vel: tuple = (0.0, 0.0)  # person only: constant velocity (m/s)
     z0: float = 0.0          # bottom height (m); > 0 for overhangs such as a wall-mounted shelf
+    t0: float = 0.0          # person only: stands still until t0, then walks at vel
 
     @property
     def z_range(self):
@@ -95,7 +96,28 @@ def gap_scenario(seed=None):
     ]
 
 
-SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario, "gap": gap_scenario}
+def crossing_scenario(seed=None, v_robot=0.6):
+    """A person crosses the corridor through doorways in both walls, timed to meet the robot.
+
+    The person waits in the right doorway and starts so that it reaches the corridor centreline when a robot
+    walking at v_robot would arrive there, +-1.5 s (seeded). Crossing point x 4.5-5.5 m, speed 0.6-1.0 m/s.
+    """
+    r = np.random.default_rng(seed)
+    j = (lambda lo, hi: r.uniform(lo, hi)) if seed is not None else (lambda lo, hi: (lo + hi) / 2)
+    xp, v, dt = j(4.5, 5.5), j(0.6, 1.0), j(-1.5, 1.5)
+    y_start = -1.8
+    t0 = max(xp / v_robot + dt - abs(y_start) / v, 0.0)
+    door = 0.6  # half width of each doorway
+    walls = []
+    for side, y in (("l", 1.2), ("r", -1.2)):  # each wall split into two boxes around the doorway at xp
+        a, b = (-0.5, xp - door), (xp + door, 8.5)
+        walls += [Obstacle(f"wall_{side}a", "box", ((a[0] + a[1]) / 2, y), ((a[1] - a[0]) / 2, 0.05, 0.6), 1.0),
+                  Obstacle(f"wall_{side}b", "box", ((b[0] + b[1]) / 2, y), ((b[1] - b[0]) / 2, 0.05, 0.6), 1.0)]
+    return walls + [Obstacle("person", "person", (xp, y_start), (0.25, 0.85), 10.0, (0.0, v), t0=t0)]
+
+
+SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario, "gap": gap_scenario,
+             "crossing": crossing_scenario}
 
 
 RGBA = {"box": [0.6, 0.6, 0.6, 1], "cylinder": [0.9, 0.5, 0.1, 1], "person": [0.9, 0.2, 0.2, 1]}
@@ -184,8 +206,13 @@ class G1Walker:
         """Current (x, y) of each obstacle, persons moved along their constant velocity."""
         out = {}
         for o in self.obstacles:
-            out[o.name] = np.array(o.pos) + (np.array(o.vel) * self.t if o.kind == "person" else 0.0)
+            walked = max(self.t - o.t0, 0.0) if o.kind == "person" else 0.0
+            out[o.name] = np.array(o.pos) + np.array(o.vel) * walked
         return out
+
+    def current_obstacles(self):
+        """Obstacles with the velocity they have *now* (0 for a person still waiting): what a planner may know."""
+        return [replace(o, vel=(0.0, 0.0)) if o.kind == "person" and self.t < o.t0 else o for o in self.obstacles]
 
     def contacts(self):
         """Names of obstacles the robot is touching right now."""

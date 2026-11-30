@@ -19,7 +19,7 @@ from risk import RiskGrid, signed_distance, slice_2d
 from sim import GOAL, SCENARIOS, G1Walker
 
 HERE = Path(__file__).resolve().parent
-METHODS = ("ours3d", "ours2d", "binary2d")
+METHODS = ("ours3d", "ours2d", "binary2d", "ours3d_nopred")  # nopred: people at their current position only
 PERC_METHODS = ("perc3d", "perc2d", "perc3d_drift")  # risk from the head depth camera map (perception.py)
 FOOTPRINTS = ("point", "circular", "oriented")
 ORIENTED = [(x, y) for x in (X_BACK, (X_BACK + X_FRONT) / 2, X_FRONT) for y in (-HALF_W, 0.0, HALF_W)]
@@ -33,6 +33,8 @@ def build_grid(method, obstacles, positions, center, p, lethal=None):
     kw = dict(center_xy=center, size=tuple(p["grid_size"]), res=p["res"], sigma=p["sigma"],
               horizon=p["pred_horizon"], n_pred=p["n_pred"])
     lethal = p["lethal"] if lethal is None else lethal
+    if method == "ours3d_nopred":
+        return RiskGrid.build(obstacles, positions, mode="risk", lethal=lethal, **{**kw, "n_pred": 0})
     if method == "ours3d":
         return RiskGrid.build(obstacles, positions, mode="risk", lethal=lethal, **kw)
     if method == "ours2d":
@@ -107,7 +109,7 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             est_err = max(est_err, float(np.hypot(*(pose_plan[:2] - pose[:2]))))
             goal_plan = goal  # fixed in the map frame (= world at start); drift makes the robot aim off it
         else:
-            grid, pose_plan, goal_plan = build_grid(method, obstacles, pos, pose[:2], p, lethal), pose, goal
+            grid, pose_plan, goal_plan = build_grid(method, w.current_obstacles(), pos, pose[:2], p, lethal), pose, goal
         pose = pose_plan
         u = None
         if footprint == "oriented" and passer is None:
@@ -130,7 +132,7 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
         pose = w.pose()
         pos = w.obstacle_positions()
         body = np.array([[pose[0], pose[1], z] for z in BODY_Z])
-        ref = build_grid("ours3d", obstacles, pos, pose[:2], {**p, "lethal": 0.0})  # pure risk, no collision core
+        ref = build_grid("ours3d", w.current_obstacles(), pos, pose[:2], {**p, "lethal": 0.0})  # pure risk, no core
         exposure += float(ref.query(body).max()) * dt
         for o in obstacles:
             min_clear[o.name] = min(min_clear[o.name], float(signed_distance(o, pos[o.name], body).min()))

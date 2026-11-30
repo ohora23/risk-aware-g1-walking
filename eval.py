@@ -107,8 +107,44 @@ def eval_perc():
     print(json.dumps({"rows": len(rows), **dig}))
 
 
+def job_cross(args):
+    seed, m, pf = args
+    return episode("crossing", seed, m, load_params(HERE / pf))
+
+
+def eval_crossing(seeds=range(30)):
+    """A person crosses the robot's path (timed to meet it). Frozen v2 params; methods incl. no-prediction ablation."""
+    dig = {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest() for f in ("params.json", "params_perc.json")}
+    arms = [("ours3d", "params.json"), ("ours3d_nopred", "params.json"), ("binary2d", "params.json"),
+            ("perc3d", "params_perc.json")]
+    jobs = [(s, m, pf) for m, pf in arms for s in seeds]
+    with ProcessPoolExecutor(max_workers=8) as ex:
+        rows = list(ex.map(job_cross, jobs))
+    cols = ["seed", "method", "success", "fell", "contacts", "time", "risk_exposure", "person_clear"]
+    with open(HERE / "results_crossing.csv", "w", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({**r, "contacts": ";".join(r["contacts"]), "person_clear": r["min_clear"]["person"]})
+    lines = [f"params.json `{dig['params.json'][:16]}…`, params_perc.json `{dig['params_perc.json'][:16]}…` (v2, unchanged)", "",
+             "| method | success | falls | person contact | min distance to person (m): mean / p10 / worst | < 0.5 m | risk exposure | time (s, successes) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for m, _ in arms:
+        g = [r for r in rows if r["method"] == m]
+        d = np.array([r["min_clear"]["person"] for r in g])
+        ok = [r["time"] for r in g if r["success"]]
+        lines.append(f"| {m} | {sum(r['success'] for r in g)}/{len(g)} | {sum(r['fell'] for r in g)} | "
+                     f"{sum('person' in r['contacts'] for r in g)}/{len(g)} | {d.mean():.2f} / {np.quantile(d, 0.1):.2f} / {d.min():.2f} | "
+                     f"{(d < 0.5).mean():.2f} | {np.mean([r['risk_exposure'] for r in g]):.2f} | {np.mean(ok) if ok else float('nan'):.1f} |")
+    (HERE / "results_crossing.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 if __name__ == "__main__":
     import sys
+    if "--crossing" in sys.argv:
+        eval_crossing()
+        raise SystemExit
     if "--perc" in sys.argv:
         eval_perc()
         raise SystemExit
