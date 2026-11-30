@@ -1,0 +1,60 @@
+{
+  "control_dt": 0.1,
+  "timeout": 60.0,
+  "goal_tol": 0.3,
+  "lowpass_alpha": 0.6,
+  "grid_size": [
+    5.0,
+    3.0,
+    1.6
+  ],
+  "res": 0.05,
+  "sigma": 0.25,
+  "pred_horizon": 1.5,
+  "n_pred": 4,
+  "lidar_z": 0.3,
+  "inflate": 0.35,
+  "mppi": {
+    "horizon": 30,
+    "dt": 0.1,
+    "n_samples": 256,
+    "lam": 0.1,
+    "noise": [
+      0.3,
+      0.15,
+      0.6
+    ],
+    "v_max": [
+      0.8,
+      0.3,
+      0.8
+    ],
+    "w_goal": 10.0,
+    "w_risk": 1.0,
+    "w_ctrl": 0.005,
+    "beta": 0.5,
+    "w_term": 10.0,
+    "explore": 0.2
+  },
+  "lethal": 0.25,
+  "model": "29dof",
+  "margin": 0.03,
+  "gap_trigger": 1.2,
+  "gains": [
+    1.006,
+    0.823,
+    0.786
+  ],
+  "c_vy_drift": -0.087,
+  "gap_ctrl": {
+    "v_slide": 0.12,
+    "kp_lat": 3.0
+  },
+  "perception": {
+    "map_res": 0.05,
+    "s_unknown": 1.0,
+    "drift_scale": 0.01,
+    "drift_yaw_deg_per_m": 0.5
+  },
+  "goal_tol_eval": 0.5
+}

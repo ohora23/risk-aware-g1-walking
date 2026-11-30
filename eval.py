@@ -55,8 +55,63 @@ def eval_gap():
     print(json.dumps({"rows": len(rows), "sha256": digest}))
 
 
+def job_perc(args):
+    s, seed, m, fp, pf = args
+    return episode(s, seed, m, load_params(HERE / pf), fp)
+
+
+def eval_perc():
+    """Perceived map (head depth camera): perc3d / perc2d / perc3d_drift, frozen params_perc*.json."""
+    dig = {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest() for f in ("params_perc.json", "params_gap_perc.json")}
+    jobs = [(s, seed, m, "point", "params_perc.json") for s in ("corridor", "shelf")
+            for m in ("perc3d", "perc2d", "perc3d_drift") for seed in SEEDS]
+    jobs += [("gap", seed, m, "oriented", "params_gap_perc.json") for m in ("perc3d", "perc3d_drift") for seed in SEEDS]
+    with ProcessPoolExecutor(max_workers=8) as ex:
+        rows = list(ex.map(job_perc, jobs))
+    cols = ["scenario", "seed", "method", "footprint", "success", "fell", "contacts", "time", "risk_exposure",
+            "min_clear_top", "top", "yaw_in_gap", "est_err", "goal_err"]
+    with open(HERE / "results_perc.csv", "w", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({**r, "contacts": ";".join(r["contacts"])})
+    ref = list(csv.DictReader(open(HERE / "results.csv"))) + [
+        {**r, "scenario": "gap", "method": "ours3d (GT, oriented)", "min_clear_top": "", "top": ""}
+        for r in csv.DictReader(open(HERE / "results_gap.csv")) if r["footprint"] == "oriented"]
+    lines = [f"params_perc.json sha256 `{dig['params_perc.json']}`  ",
+             f"params_gap_perc.json sha256 `{dig['params_gap_perc.json']}`", "",
+             "| scenario | method | success | falls | contact rate | min clearance to top-severity (m, mean / worst) | risk exposure | time (s, successes) | max pose error (m) | goal error (m) |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for s in ("corridor", "shelf", "gap"):
+        gt = [r for r in ref if r["scenario"] == s and r["method"] in ("ours3d", "ours3d (GT, oriented)")]
+        if gt:
+            ok = [float(r["time"]) for r in gt if r["success"] == "True"]
+            mc = [float(r["min_clear_top"]) for r in gt if r.get("min_clear_top")]
+            lines.append(f"| {s} | GT map (ours3d, reference) | {sum(r['success'] == 'True' for r in gt)}/{len(gt)} | "
+                         f"{sum(r['fell'] == 'True' for r in gt)} | {np.mean([bool(r['contacts']) for r in gt]):.2f} | "
+                         f"{(f'{np.mean(mc):.2f} / {min(mc):.2f}') if mc else '-'} | "
+                         f"{np.mean([float(r['risk_exposure']) for r in gt]):.2f} | {np.mean(ok):.1f} | 0 | - |")
+        for m in ("perc3d", "perc2d", "perc3d_drift"):
+            g = [r for r in rows if r["scenario"] == s and r["method"] == m]
+            if not g:
+                continue
+            ok = [r["time"] for r in g if r["success"]]
+            mc = [r["min_clear_top"] for r in g]
+            lines.append(f"| {s} | {m} | {sum(r['success'] for r in g)}/{len(g)} | {sum(r['fell'] for r in g)} | "
+                         f"{np.mean([bool(r['contacts']) for r in g]):.2f} | "
+                         f"{(f'{np.mean(mc):.2f} / {min(mc):.2f}') if s != 'gap' else '-'} | "
+                         f"{np.mean([r['risk_exposure'] for r in g]):.2f} | {np.mean(ok) if ok else float('nan'):.1f} | "
+                         f"{np.mean([r['est_err'] for r in g]):.2f} | {np.mean([r['goal_err'] for r in g]):.2f} |")
+    (HERE / "results_perc.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    print(json.dumps({"rows": len(rows), **dig}))
+
+
 if __name__ == "__main__":
     import sys
+    if "--perc" in sys.argv:
+        eval_perc()
+        raise SystemExit
     if "--gap" in sys.argv:
         eval_gap()
         raise SystemExit

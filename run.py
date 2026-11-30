@@ -4,6 +4,9 @@ PY run.py --scenario corridor --seed 0 --method ours3d
 Prints one JSON line; exit 0 iff the robot reached the goal without falling or touching anything.
 """
 import argparse
+import os
+
+os.environ.setdefault("MUJOCO_GL", "egl")  # one GL backend: depth renders differ slightly between backends
 import json
 import sys
 from pathlib import Path
@@ -17,6 +20,7 @@ from sim import GOAL, SCENARIOS, G1Walker
 
 HERE = Path(__file__).resolve().parent
 METHODS = ("ours3d", "ours2d", "binary2d")
+PERC_METHODS = ("perc3d", "perc2d", "perc3d_drift")  # risk from the head depth camera map (perception.py)
 FOOTPRINTS = ("point", "circular", "oriented")
 ORIENTED = [(x, y) for x in (X_BACK, (X_BACK + X_FRONT) / 2, X_FRONT) for y in (-HALF_W, 0.0, HALF_W)]
 
@@ -36,11 +40,46 @@ def build_grid(method, obstacles, positions, center, p, lethal=None):
     return RiskGrid.build(slice_2d(obstacles, z=p["lidar_z"]), positions, mode="binary", inflate=p["inflate"], **kw)
 
 
+class Perceiver:
+    """Head camera -> voxel map in the estimated (drifting) frame -> risk grid; also returns the estimated pose."""
+
+    def __init__(self, w, method, p):
+        from perception import HeadSensor, Localizer, PeopleTracker, VoxelMap
+        from sim import Obstacle
+        q = p["perception"]
+        drift = method.endswith("_drift")
+        self.loc = Localizer(q["drift_scale"] if drift else 0.0, q["drift_yaw_deg_per_m"] if drift else 0.0)
+        self.sens, self.map = HeadSensor(w), VoxelMap(res=q["map_res"])
+        self.people = PeopleTracker()
+        self.tmpl = Obstacle("person", "person", (0.0, 0.0), (0.25, 0.85), 10.0)
+        self.slice_z = p["lidar_z"] if method == "perc2d" else None
+        self.q, self.p = q, p
+
+    def __call__(self, w, lethal):
+        from perception import risk_from_map, transform_points
+        est = self.loc.update(w.pose())
+        R, t = self.loc.to_est()
+        pts, cls, gid, cam = self.sens.capture(w)
+        pts = transform_points(pts, R, t)
+        cam = transform_points(cam[None], R, t)[0]
+        self.map.update(pts, cls, cam)
+        self.map.clear_footprint(est[:2])
+        people = self.people.update(pts, gid, self.sens.geom_name, cls, w.t)
+        grid = risk_from_map(self.map, est[:2], people, self.tmpl, size=tuple(self.p["grid_size"]),
+                             sigma=self.p["sigma"], lethal=lethal, s_unknown=self.q["s_unknown"],
+                             horizon=self.p["pred_horizon"], n_pred=self.p["n_pred"], slice_z=self.slice_z)
+        return grid, est
+
+    def close(self):
+        self.sens.close()
+
+
 def episode(scenario, seed, method, p, footprint="point", on_step=None):
     """footprint: "point" (US-004: pelvis column + lethal radius p["lethal"]), "circular" (column, lethal =
     half width + margin), "oriented" (measured body rectangle + margin, with narrow-gap passing mode)."""
     obstacles = SCENARIOS[scenario](seed)
-    w = G1Walker(obstacles, model=p.get("model", "12dof"))
+    perc_method = method in PERC_METHODS
+    w = G1Walker(obstacles, model=p.get("model", "12dof"), camera=perc_method)
     m = dict(p["mppi"])
     margin = p.get("margin", 0.03)
     if footprint == "oriented":
@@ -50,6 +89,8 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
         lethal = HALF_W + margin if footprint == "circular" else p["lethal"]
     ctrl = MPPI(seed=seed, **m)
     passer, yaw_in_gap = None, []
+    perceiver = Perceiver(w, method, p) if perc_method else None
+    est_err = 0.0
     goal = np.array(GOAL)
     cmd = np.zeros(3)
     v_max = np.array(m["v_max"])
@@ -60,10 +101,16 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
     while w.t < p["timeout"]:
         pose = w.pose()
         pos = w.obstacle_positions()
-        grid = build_grid(method, obstacles, pos, pose[:2], p, lethal)
+        if perceiver:  # plan in the estimated frame on the perceived map
+            grid, pose_plan = perceiver(w, lethal)
+            est_err = max(est_err, float(np.hypot(*(pose_plan[:2] - pose[:2]))))
+            goal_plan = goal  # fixed in the map frame (= world at start); drift makes the robot aim off it
+        else:
+            grid, pose_plan, goal_plan = build_grid(method, obstacles, pos, pose[:2], p, lethal), pose, goal
+        pose = pose_plan
         u = None
         if footprint == "oriented" and passer is None:
-            g = find_narrow_gap(grid.query, pose, goal)
+            g = find_narrow_gap(grid.query, pose, goal_plan)
             if g is not None and g["s0"] < p.get("gap_trigger", 1.2):
                 passer = GapPasser(g, gains=p.get("gains", (1, 1, 1)), v_max=m["v_max"], **p.get("gap_ctrl", {}))
         if passer:
@@ -73,7 +120,7 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             if u is None:  # through: back to MPPI with a fresh warm start; a gap is passed only once
                 passer, ctrl = False, MPPI(seed=seed, **m)
         if u is None:
-            u = ctrl.plan(pose, goal, grid.query)
+            u = ctrl.plan(pose, goal_plan, grid.query)
         cmd = p["lowpass_alpha"] * u + (1 - p["lowpass_alpha"]) * cmd
         cmd = np.clip(cmd, -v_max, v_max)
         w.step(cmd, dt)
@@ -91,22 +138,26 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             on_step(w, passer.mode if passer else "mppi")
         if w.fallen():
             break
-        if np.hypot(*(pose[:2] - goal)) < p["goal_tol"]:
-            success = True
+        believed = perceiver.loc.update(pose) if perceiver else pose  # the robot stops where it thinks the goal is
+        if np.hypot(*(believed[:2] - goal)) < p["goal_tol"]:
+            success = bool(np.hypot(*(pose[:2] - goal)) < p.get("goal_tol_eval", p["goal_tol"]))
             break
+    if perceiver:
+        perceiver.close()
     top = max(obstacles, key=lambda o: o.severity).name
     return dict(scenario=scenario, seed=seed, method=method, footprint=footprint, success=success, fell=bool(w.fallen()),
                 yaw_in_gap=round(float(np.mean(yaw_in_gap)), 1) if yaw_in_gap else None,
                 time=round(w.t, 2), contacts=sorted(contacts), risk_exposure=round(exposure, 3),
                 min_clear={k: round(v, 3) for k, v in min_clear.items()}, top=top,
-                min_clear_top=round(min_clear[top], 3))
+                min_clear_top=round(min_clear[top], 3), est_err=round(est_err, 3),
+                goal_err=round(float(np.hypot(*(w.pose()[:2] - goal))), 3))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", choices=sorted(SCENARIOS), default="corridor")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--method", choices=METHODS, default="ours3d")
+    ap.add_argument("--method", choices=METHODS + PERC_METHODS, default="ours3d")
     ap.add_argument("--footprint", choices=FOOTPRINTS, default="point")
     ap.add_argument("--params", default=str(HERE / "params.json"))
     a = ap.parse_args()

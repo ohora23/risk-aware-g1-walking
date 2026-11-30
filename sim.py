@@ -101,7 +101,7 @@ SCENARIOS = {"corridor": corridor_scenario, "shelf": shelf_scenario, "gap": gap_
 RGBA = {"box": [0.6, 0.6, 0.6, 1], "cylinder": [0.9, 0.5, 0.1, 1], "person": [0.9, 0.2, 0.2, 1]}
 
 
-def build_model(obstacles, model="12dof"):
+def build_model(obstacles, model="12dof", camera=False):
     desc = GYM / "resources/robots/g1_description"
     if model == "12dof":  # arms fixed forward-bent inside the pelvis body (policy's training model)
         spec = mujoco.MjSpec.from_file(str(desc / "scene.xml"))
@@ -118,6 +118,9 @@ def build_model(obstacles, model="12dof"):
         else:
             spec.worldbody.add_geom(name=o.name, type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=[*o.pos, o.z0 + o.size[1]],
                                     size=[o.size[0], o.size[1], 0], rgba=RGBA["cylinder"])
+    if camera:
+        from perception import add_head_camera
+        add_head_camera(spec)
     return spec.compile()
 
 
@@ -136,9 +139,9 @@ KD_HOLD = np.array([5, 5, 5] + _ARM_KD * 2, np.float32)
 
 
 class G1Walker:
-    def __init__(self, obstacles=(), model="12dof"):
+    def __init__(self, obstacles=(), model="12dof", camera=False):
         self.obstacles = list(obstacles)
-        self.m = build_model(self.obstacles, model)
+        self.m = build_model(self.obstacles, model, camera)
         if model != "12dof":  # joint dynamics of the policy's training model (g1_12dof.xml); 29dof xml has none
             self.m.dof_armature[6:], self.m.dof_damping[6:], self.m.dof_frictionloss[6:] = 0.01, 0.001, 0.1
         self.d = mujoco.MjData(self.m)
