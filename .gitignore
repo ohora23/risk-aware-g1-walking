@@ -2,3 +2,4 @@
 __pycache__/
 *.gif
 media/*.webm
+media/_tmp*

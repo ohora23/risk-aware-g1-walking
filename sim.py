@@ -3,6 +3,7 @@
 Wraps unitree_rl_gym's pretrained G1 policy (deploy_mujoco.py loop) as
 `G1Walker.step(cmd)` so a planner can drive it headless.
 """
+import os
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import mujoco
 import numpy as np
 import torch
 
-GYM = Path.home() / "0_AI/mujoco_sensor_plugin/third_party/ext/unitree_rl_gym"
+# unitree_rl_gym checkout (pretrained G1 policy + MJCF); override with UNITREE_RL_GYM
+GYM = Path(os.environ.get("UNITREE_RL_GYM", Path.home() / "0_AI/mujoco_sensor_plugin/third_party/ext/unitree_rl_gym"))
 # ponytail: copied from deploy/deploy_mujoco/configs/g1.yaml (avoids a PyYAML dep); re-copy if the policy changes
 CFG = dict(
     simulation_dt=0.002, control_decimation=10,

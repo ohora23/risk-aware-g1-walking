@@ -1,0 +1,6 @@
+# Python 3.12; tested with mujoco 3.14, torch 2.11 (CPU is enough), numpy, opencv-python
+mujoco>=3.3
+numpy
+opencv-python
+torch
+# external checkouts (see README): unitree_rl_gym (pretrained G1 policy) and, for the camera map, mujoco-realsensor

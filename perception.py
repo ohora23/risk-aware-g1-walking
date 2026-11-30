@@ -16,7 +16,8 @@ import numpy as np
 
 from risk import RiskGrid, signed_distance
 
-sys.path.insert(0, os.path.expanduser("~/0_AI/mujoco_sensor_plugin"))
+# mujoco-realsensor (github.com/ohora23/mujoco-realsensor) checkout; override with REALSENSOR_ROOT
+sys.path.insert(0, os.environ.get("REALSENSOR_ROOT", os.path.expanduser("~/0_AI/mujoco_sensor_plugin")))
 from physicalai_sim2real_camera import CameraConfig, SimCamera  # noqa: E402
 
 # D435i depth: 87 x 58 deg FOV, decimated to 212 x 120; z^2 noise, edge holes, 0.2-10 m (mujoco-realsensor's
