@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/banner.jpg" width="100%" alt="Risk-aware G1 walking: a Unitree G1 on a 3D risk map with MPPI rollouts, people inside risk domes, and the key results (person contacts 18/30 to 3/30, narrow gap 20/20, overhang collisions 0/20)"></p>
+
 # risk-aware-g1-walking
 
 A risk-aware local planner for a velocity-commanded humanoid walking policy (Unitree G1, MuJoCo).
