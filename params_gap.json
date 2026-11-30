@@ -35,11 +35,9 @@
     "beta": 0.5,
     "w_term": 10.0,
     "explore": 0.2,
-    "v_min": [
-      -0.1,
-      -0.3,
-      -0.8
-    ]
+    "w_head": 3.0,
+    "w_back": 10.0,
+    "w_lat": 0.5
   },
   "lethal": 0.25,
   "model": "29dof",

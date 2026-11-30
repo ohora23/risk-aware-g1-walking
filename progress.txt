@@ -116,3 +116,20 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - After: vx < -0.1 count = 0 on gap seeds 0-5 (GT) and 0-2 (camera). corridor/shelf params unchanged.
 - params_gap.json / params_gap_perc.json changed -> SUPERSEDED hashes 75693ca9... / a5b5dea6...;
   NEW FROZEN params_gap.json sha256 = fb9ba3aa6c85c4f6cb6ee2c362f18c2718e5c2642674c07da2b1be31a9795424 ; params_gap_perc.json sha256 = b2db09ddc757dec62fb0f1fb6908e75aeb82bd8398bb081d799c07ee40d2306e . Gap evals re-run.
+
+## Fix v2: heading-aware MPPI cost (user diagnosis: the goal was position-only)
+- MPPI cost had only goal distance terms, so walking backward/sideways toward the goal cost the same as walking
+  forward; turning after the gap mixed in backward steps. Added w_head (1 - cos(yaw - bearing to goal), faded
+  within 1 m), w_back (backward speed^2), w_lat (lateral speed^2); defaults 0 = old cost.
+  Chosen 3 / 10 / 0.5 (kinematic pillar course 10/10 seeds with 3/3/0.5, 1/1/0.2, 5/5/1, 3/10/0.5).
+- Removed the v_min backward clamp (symptom patch). Its side effect had exposed a false gap (seed 2) in the
+  camera map. Tried two detector changes (observed-free only; bounded openings): both made camera-map gap runs
+  WORSE (2/8), so reverted to the original detector; with the heading cost camera-map gap seeds 0-7 pass 8/8.
+- Backward commands after the fix: 0 on GT corridor/shelf/gap and camera shelf/corridor; camera-map gap 0-2
+  steps, min -0.12 m/s (was 57 steps, -0.78 m/s on GT gap seed 1).
+- All four params files changed -> v1 results SUPERSEDED (hashes 5701adcc / fb9ba3aa / a1e51994 / b2db09dd).
+  NEW FROZEN (v2):
+params.json 3ba09cb806a773301d458c46f72575ad8c804f08037902aa226dd1806f38e716
+params_gap.json 6f38772755a5af504967d92886d3e1fb98cac38bf10f69c9c35f7df460217c73
+params_perc.json eccb634403cc06fde374f7116a4d8ee1fc3fd7347a07c2106fce54a15d51f3d2
+params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968edcd2
