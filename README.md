@@ -57,34 +57,34 @@ The walking policy is never retrained; everything left of it is the planning lay
 **Static risk.** For a point $\mathbf{x}$ (sampled on the body at heights 0.1, 0.5, 0.9, 1.2 m) and obstacles $k$ with
 severity $S_k$ and signed distance $d_k(\mathbf{x})$:
 
-$$
+```math
 R_s(\mathbf{x}) = \sum_k S_k \exp\!\left(-\frac{\max(d_k(\mathbf{x}),0)^2}{2\sigma^2}\right),\qquad
 R_s(\mathbf{x}) \leftarrow 100 \;\; \text{if } \min_k d_k(\mathbf{x}) < r_{\text{lethal}}
-$$
+```
 
 On the camera map, $d_k$ comes from an exact 3D Euclidean distance transform per class, and unseen voxels add
 $R_u = s_u \exp(-d_u^2/2\sigma^2)$ (combined by max).
 
 **Moving people (4D).** Agent $j$ observed at $(\mathbf{p}_j, \mathbf{v}_j)$ is evaluated at the rollout time
-$t_k = (k+1)\,\Delta t$ of each MPPI step:
+$`t_k = (k+1)\,\Delta t`$ of each MPPI step:
 
-$$
+```math
 R_d(\mathbf{x}, t_k) = \sum_j S_j \exp\!\left(-\frac{\max(\lVert \mathbf{x} - (\mathbf{p}_j + \mathbf{v}_j t_k)\rVert - r_j, 0)^2}{2\,(\sigma + \sigma_v t_k)^2}\right)
-$$
+```
 
 **MPPI cost** for a sampled control sequence $u_{0:H-1}$ with rollout poses $(\mathbf{p}_t, \psi_t)$, goal $\mathbf{g}$
 and bearing $\beta_t$ to the goal:
 
-$$
+```math
 \begin{aligned}
 J =\;& \frac{w_g}{H}\sum_t \lVert\mathbf{p}_t-\mathbf{g}\rVert + w_T \lVert\mathbf{p}_H-\mathbf{g}\rVert
 + w_r \max_{t,\,b}\big(R_s + R_d\big)(\mathbf{x}_{t,b}, t) + w_c \sum_t \lVert u_t\rVert^2 \\
 &+ \frac{w_h}{H}\sum_t \big(1-\cos(\psi_t-\beta_t)\big)\min(\lVert\mathbf{p}_t-\mathbf{g}\rVert,1)
 + w_b \sum_t \max(0,-v_{x,t})^2 + w_l \sum_t v_{y,t}^2
 \end{aligned}
-$$
+```
 
-Samples are weighted $\omega_i \propto \exp\!\big(-(J_i - J_{\min}) / (\lambda\,(J_{\text{med}} - J_{\min}))\big)$
+Samples are weighted $`\omega_i \propto \exp\!\big(-(J_i - J_{\min}) / (\lambda\,(J_{\text{med}} - J_{\min}))\big)`$
 (a scale-free temperature), and the first command is scaled by $1/(1+\beta R_0)$ where $R_0$ is the risk at the
 current pose (static + people at $t=0$ only). Weights: $w_g=10, w_T=10, w_r=1, w_h=3, w_b=10, w_l=0.5$.
 
