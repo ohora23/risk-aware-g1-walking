@@ -61,7 +61,7 @@ def find_narrow_gap(query, pose, goal, lethal_cost=100.0, s_max=1.6, half_span=1
 
 
 class GapPasser:
-    """approach -> rotate -> slide. step(pose) returns a body-frame command, or None when done."""
+    """approach -> rotate -> slide -> turn. step(pose) returns a body-frame command, or None when done."""
 
     def __init__(self, gap, gains=(1.0, 1.0, 1.0), v_max=(0.8, 0.3, 0.8), standoff=0.5, exit_margin=0.4,
                  v_slide=0.12, kp_pos=1.0, kp_lat=3.0, kp_yaw=1.5):
@@ -100,10 +100,19 @@ class GapPasser:
             if abs(ey) < np.radians(3):
                 self.mode = "slide"
             return self._cmd(np.clip(self.kp_pos * (self.entry - p), -0.2, 0.2), self.kp_yaw * ey, yaw)
+        if self.mode == "turn":
+            # face the travel direction in place before handing back: a sideways hand-off made MPPI mix
+            # backward steps into its turn (gap seed 1: 57 commands with vx < -0.1, down to -0.78 m/s)
+            e = np.arctan2(self.n[1], self.n[0]) - yaw
+            e = np.arctan2(np.sin(e), np.cos(e))
+            if abs(e) < np.radians(10):
+                return None
+            return self._cmd(np.clip(self.kp_pos * (self.hold - p), -0.2, 0.2), self.kp_yaw * e, yaw)
         # slide: constant speed along the normal, P-control onto the centerline and the sideways heading
         along = (p - self.c) @ self.n
         if along > self.exit_s:
-            return None
+            self.mode, self.hold = "turn", p.copy()
+            return self.step(pose)
         lat = (self.c - p) @ self.t
         v = self.v_slide * self.n + self.kp_lat * lat * self.t
         return self._cmd(v, self.kp_yaw * ey, yaw)

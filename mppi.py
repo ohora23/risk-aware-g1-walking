@@ -17,7 +17,7 @@ def body_points(px, py, yaw, footprint):
 
 class MPPI:
     def __init__(self, horizon=30, dt=0.1, n_samples=256, lam=0.1,
-                 noise=(0.3, 0.15, 0.6), v_max=(0.8, 0.3, 0.8), w_goal=10.0, w_risk=1.0, w_ctrl=0.005, w_term=10.0,
+                 noise=(0.3, 0.15, 0.6), v_max=(0.8, 0.3, 0.8), v_min=None, w_goal=10.0, w_risk=1.0, w_ctrl=0.005, w_term=10.0,
                  beta=0.5, explore=0.2, footprint=((0.0, 0.0),), gains=(1.0, 1.0, 1.0), c_vy_drift=0.0, seed=0):
         self.horizon = horizon
         self.dt = dt
@@ -25,6 +25,9 @@ class MPPI:
         self.lam = lam
         self.noise = np.array(noise)
         self.v_max = np.array(v_max)
+        # lower bounds; e.g. v_min=(-0.1, -0.3, -0.8) stops a forward-looking robot from walking backward into what
+        # its camera has not seen. Default: symmetric (-v_max).
+        self.v_min = -self.v_max if v_min is None else np.array(v_min)
         self.w_goal = w_goal
         self.w_risk = w_risk
         self.w_ctrl = w_ctrl
@@ -51,7 +54,7 @@ class MPPI:
         k = int(n * self.explore)
         mean[:k] = 0.0
         noise[:k] *= 2.0
-        samples = np.clip(mean + noise, -self.v_max, self.v_max)
+        samples = np.clip(mean + noise, self.v_min, self.v_max)
 
         px = np.full(n, pose[0])
         py = np.full(n, pose[1])
@@ -96,4 +99,4 @@ class MPPI:
         r0 = cost_fn(body_points(np.array([pose[0]]), np.array([pose[1]]), np.array([pose[2]]), self.footprint)).max()
         u[:2] /= 1.0 + self.beta * r0
 
-        return np.clip(u, -self.v_max, self.v_max)
+        return np.clip(u, self.v_min, self.v_max)

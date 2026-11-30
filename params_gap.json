@@ -34,7 +34,12 @@
     "w_ctrl": 0.005,
     "beta": 0.5,
     "w_term": 10.0,
-    "explore": 0.2
+    "explore": 0.2,
+    "v_min": [
+      -0.1,
+      -0.3,
+      -0.8
+    ]
   },
   "lethal": 0.25,
   "model": "29dof",

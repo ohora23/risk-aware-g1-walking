@@ -105,3 +105,14 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
   0.49 / worst 0.44 (GT 0.49 / 0.40), +2.2 s slower (unknown-space risk). perc2d 1/20 shelf contact (worst 0.18).
   Drift (max pose error ~0.27 m): no contacts anywhere; gap drift 19/20 success, the one failure stopped 0.512 m
   from the goal (> 0.5 m success tolerance) after passing the gap cleanly. Corridor person again never came close.
+
+## Fix: backward walking after the gap (user report, 2026-11-30)
+- Cause 1: GapPasser handed back to MPPI while the robot was still sideways (yaw ~90 deg); the fresh MPPI turned
+  toward the goal while mixing backward steps (gap seed 1: 57 commands with vx < -0.1, min -0.78 m/s).
+  Fix: new 'turn' phase in GapPasser (rotate in place to the travel heading, within 10 deg) before hand-back.
+- Cause 2 (camera map): after the turn the area ahead was unseen (camera faced sideways while sliding); MPPI
+  hesitated ~6 s with small backward steps (min -0.36). Fix: MPPI v_min (lower velocity bounds), default
+  symmetric = old behaviour; params_gap*.json set v_min = (-0.1, -0.3, -0.8).
+- After: vx < -0.1 count = 0 on gap seeds 0-5 (GT) and 0-2 (camera). corridor/shelf params unchanged.
+- params_gap.json / params_gap_perc.json changed -> SUPERSEDED hashes 75693ca9... / a5b5dea6...;
+  NEW FROZEN params_gap.json sha256 = fb9ba3aa6c85c4f6cb6ee2c362f18c2718e5c2642674c07da2b1be31a9795424 ; params_gap_perc.json sha256 = b2db09ddc757dec62fb0f1fb6908e75aeb82bd8398bb081d799c07ee40d2306e . Gap evals re-run.
