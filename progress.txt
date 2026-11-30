@@ -186,3 +186,10 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   (person 0.40 m ahead lethal with body12, missed by the old pelvis+0.25; not lethal at 0.70; side 0.05 m flagged).
   Spot check: crossing_yield ours4d seeds 6/8/24 contact-free (0.57-0.61 m); crossing (non-yield) seed 3 still touches.
 - FROZEN params_v3.json sha256 = 76dab46310cfca93914b271d982bfd751b68cc1296901815b61e29b5d9f690ae ; params_perc_v3.json sha256 = 3292be3ba6d285e5775bc81890bd08b4f72215477a5ca49e99a6b8d444924077  (= v2 + body12_margin)
+- body12 crossing evals (v3 params, 30 seeds each):
+  non-yield: ours4d 3/30 contacts (was 11 with point footprint), 0 falls, 29/30 (seed 3 timeout); ours3d 18,
+  nopred 16, binary2d 14 contacts with 3 falls each. yield: ours4d 0/30 contacts, worst 0.54 m, 30/30; others 2-4.
+  CAVEAT: perc3d/perc4d 0/30 contacts in both, but min distance >= 0.84 m, exposure 0.01 and ~19.5 s (vs 14.4):
+  the camera robots arrive ~5 s late (unknown-space slowdown + body12 margin), after the person has crossed -> the
+  encounter never happens, so these runs do NOT test camera-based avoidance. The crossing timing assumes 0.6 m/s.
+  Fix for a fair camera test: trigger the person when the robot reaches a distance before the crossing line.
