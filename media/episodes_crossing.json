@@ -1,0 +1,50 @@
+{
+ "cross_s13_ours3d": {
+  "scenario": "crossing",
+  "seed": 13,
+  "method": "ours3d",
+  "footprint": "body12",
+  "success": false,
+  "time": 10.4,
+  "contacts": [
+   "person"
+  ],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.13
+ },
+ "cross_s13_ours4d": {
+  "scenario": "crossing",
+  "seed": 13,
+  "method": "ours4d",
+  "footprint": "body12",
+  "success": true,
+  "time": 13.6,
+  "contacts": [],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.441
+ },
+ "yield_s6_ours3d": {
+  "scenario": "crossing_yield",
+  "seed": 6,
+  "method": "ours3d",
+  "footprint": "body12",
+  "success": false,
+  "time": 40.0,
+  "contacts": [
+   "person"
+  ],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.304
+ },
+ "yield_s6_ours4d": {
+  "scenario": "crossing_yield",
+  "seed": 6,
+  "method": "ours4d",
+  "footprint": "body12",
+  "success": true,
+  "time": 15.0,
+  "contacts": [],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.61
+ }
+}
