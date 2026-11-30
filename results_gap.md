@@ -1,9 +1,9 @@
-params_gap.json sha256 `fb9ba3aa6c85c4f6cb6ee2c362f18c2718e5c2642674c07da2b1be31a9795424`
+params_gap.json sha256 `6f38772755a5af504967d92886d3e1fb98cac38bf10f69c9c35f7df460217c73`
 
 | footprint | success | falls | contact rate | clean passes | yaw in gap (deg, mean) | time (s, successes) |
 |---|---|---|---|---|---|---|
-| oriented | 20/20 | 0 | 0.00 | 20/20 | 87 | 24.3 |
-| circular | 0/20 | 0 | 0.30 | 0/20 | nan | nan |
+| oriented | 20/20 | 0 | 0.00 | 20/20 | 87 | 24.9 |
+| circular | 0/20 | 0 | 0.00 | 0/20 | nan | nan |
 
 Caveat: the circular arm cannot pass by construction (its lethal radius 0.215 m leaves no free centers in a
 0.33-0.36 m opening) and has no gap mode, so this compares the hierarchical controller against plain MPPI.

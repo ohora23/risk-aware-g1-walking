@@ -1,10 +1,10 @@
-params.json sha256 `5701adcc10a052a9275cac5ab03c4f2bb83f45379f1336e614495cdfb40e5cb1`
+params.json sha256 `3ba09cb806a773301d458c46f72575ad8c804f08037902aa226dd1806f38e716`
 
 | scenario | method | success | falls | contact rate | min clearance to top-severity obstacle (m) | risk exposure | time (s, successes) |
 |---|---|---|---|---|---|---|---|
-| corridor | ours3d | 20/20 | 0 | 0.00 | 1.73 (person) | 2.14 | 13.0 |
-| corridor | ours2d | 20/20 | 0 | 0.00 | 1.73 (person) | 2.14 | 13.0 |
-| corridor | binary2d | 20/20 | 0 | 0.00 | 1.54 (person) | 1.87 | 12.6 |
-| shelf | ours3d | 20/20 | 0 | 0.00 | 0.49 (shelf) | 8.15 | 14.7 |
-| shelf | ours2d | 20/20 | 0 | 0.05 | 0.27 (shelf) | 15.28 | 13.3 |
-| shelf | binary2d | 20/20 | 0 | 0.05 | 0.33 (shelf) | 8.35 | 12.3 |
+| corridor | ours3d | 20/20 | 0 | 0.00 | 1.75 (person) | 2.01 | 13.6 |
+| corridor | ours2d | 20/20 | 0 | 0.00 | 1.75 (person) | 2.01 | 13.6 |
+| corridor | binary2d | 20/20 | 0 | 0.00 | 1.60 (person) | 1.78 | 13.1 |
+| shelf | ours3d | 20/20 | 0 | 0.00 | 0.49 (shelf) | 8.08 | 15.3 |
+| shelf | ours2d | 20/20 | 0 | 0.05 | 0.27 (shelf) | 10.30 | 13.1 |
+| shelf | binary2d | 20/20 | 0 | 0.05 | 0.32 (shelf) | 8.69 | 12.9 |

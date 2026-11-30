@@ -5,10 +5,10 @@
   "method": "ours3d",
   "footprint": "point",
   "success": true,
-  "time": 15.0,
+  "time": 15.9,
   "contacts": [],
   "yaw_in_gap": null,
-  "min_clear_top": 0.45
+  "min_clear_top": 0.453
  },
  "shelf_s4_ours2d": {
   "scenario": "shelf",
@@ -16,12 +16,12 @@
   "method": "ours2d",
   "footprint": "point",
   "success": true,
-  "time": 26.8,
+  "time": 13.1,
   "contacts": [
    "shelf"
   ],
   "yaw_in_gap": null,
-  "min_clear_top": 0.078
+  "min_clear_top": 0.198
  },
  "gap_s0_oriented": {
   "scenario": "gap",
@@ -29,10 +29,10 @@
   "method": "ours3d",
   "footprint": "oriented",
   "success": true,
-  "time": 22.5,
+  "time": 24.4,
   "contacts": [],
-  "yaw_in_gap": 89.4,
-  "min_clear_top": 1.142
+  "yaw_in_gap": 88.4,
+  "min_clear_top": 1.122
  },
  "gap_s0_circular": {
   "scenario": "gap",
@@ -41,11 +41,8 @@
   "footprint": "circular",
   "success": false,
   "time": 60.0,
-  "contacts": [
-   "part_l",
-   "part_r"
-  ],
+  "contacts": [],
   "yaw_in_gap": null,
-  "min_clear_top": 1.024
+  "min_clear_top": 1.13
  }
 }

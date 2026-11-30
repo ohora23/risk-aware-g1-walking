@@ -10,8 +10,8 @@ import numpy as np  # noqa: E402
 from run import episode, load_params  # noqa: E402
 
 EPISODES = [  # (file, scenario, seed, method, footprint, params, label)
-    ("perc_shelf_s4_perc3d", "shelf", 4, "perc3d", "point", "params_perc.json", "perceived 3D map (ours)"),
-    ("perc_shelf_s4_perc2d", "shelf", 4, "perc2d", "point", "params_perc.json", "perceived 2D slice"),
+    ("perc_shelf_s5_perc3d", "shelf", 5, "perc3d", "point", "params_perc.json", "perceived 3D map (ours)"),
+    ("perc_shelf_s5_perc2d", "shelf", 5, "perc2d", "point", "params_perc.json", "perceived 2D slice"),
     ("perc_gap_s0_perc3d", "gap", 0, "perc3d", "oriented", "params_gap_perc.json", "perceived 3D map + gap mode"),
 ]
 LW, H, RW, FPS = 880, 540, 400, 20

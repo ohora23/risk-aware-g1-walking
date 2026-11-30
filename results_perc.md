@@ -1,16 +1,16 @@
-params_perc.json sha256 `a1e51994a44127892321679e93daec9ff11b4414caa2e8385e3e1a65c9202cdd`  
-params_gap_perc.json sha256 `b2db09ddc757dec62fb0f1fb6908e75aeb82bd8398bb081d799c07ee40d2306e`
+params_perc.json sha256 `eccb634403cc06fde374f7116a4d8ee1fc3fd7347a07c2106fce54a15d51f3d2`  
+params_gap_perc.json sha256 `39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968edcd2`
 
 | scenario | method | success | falls | contact rate | min clearance to top-severity (m, mean / worst) | risk exposure | time (s, successes) | max pose error (m) | goal error (m) |
 |---|---|---|---|---|---|---|---|---|---|
-| corridor | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | 1.73 / 0.96 | 2.14 | 13.0 | 0 | - |
-| corridor | perc3d | 20/20 | 0 | 0.00 | 2.00 / 1.18 | 1.75 | 14.7 | 0.00 | 0.27 |
-| corridor | perc2d | 20/20 | 0 | 0.00 | 1.95 / 1.18 | 1.81 | 14.4 | 0.00 | 0.28 |
-| corridor | perc3d_drift | 20/20 | 0 | 0.00 | 2.05 / 1.22 | 1.60 | 14.6 | 0.27 | 0.44 |
-| shelf | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | 0.49 / 0.40 | 8.15 | 14.7 | 0 | - |
-| shelf | perc3d | 20/20 | 0 | 0.00 | 0.49 / 0.44 | 8.46 | 16.9 | 0.00 | 0.29 |
-| shelf | perc2d | 20/20 | 0 | 0.05 | 0.32 / 0.18 | 9.83 | 14.2 | 0.00 | 0.28 |
-| shelf | perc3d_drift | 20/20 | 0 | 0.00 | 0.49 / 0.44 | 9.18 | 17.5 | 0.27 | 0.32 |
-| gap | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | - | 8.93 | 24.3 | 0 | - |
-| gap | perc3d | 19/20 | 0 | 0.05 | - | 12.06 | 31.7 | 0.00 | 0.49 |
-| gap | perc3d_drift | 18/20 | 0 | 0.10 | - | 12.51 | 29.5 | 0.28 | 0.64 |
+| corridor | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | 1.75 / 0.99 | 2.01 | 13.6 | 0 | - |
+| corridor | perc3d | 20/20 | 0 | 0.00 | 2.04 / 1.22 | 1.75 | 15.4 | 0.00 | 0.29 |
+| corridor | perc2d | 20/20 | 0 | 0.00 | 2.01 / 1.22 | 1.91 | 15.1 | 0.00 | 0.28 |
+| corridor | perc3d_drift | 20/20 | 0 | 0.00 | 2.09 / 1.27 | 1.58 | 15.3 | 0.27 | 0.45 |
+| shelf | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | 0.49 / 0.44 | 8.08 | 15.3 | 0 | - |
+| shelf | perc3d | 20/20 | 0 | 0.00 | 0.49 / 0.42 | 8.91 | 18.1 | 0.00 | 0.29 |
+| shelf | perc2d | 20/20 | 0 | 0.00 | 0.33 / 0.22 | 9.78 | 14.9 | 0.00 | 0.29 |
+| shelf | perc3d_drift | 20/20 | 0 | 0.00 | 0.49 / 0.43 | 9.95 | 18.8 | 0.27 | 0.36 |
+| gap | GT map (ours3d, reference) | 20/20 | 0 | 0.00 | - | 8.90 | 24.9 | 0 | - |
+| gap | perc3d | 20/20 | 0 | 0.00 | - | 10.29 | 33.9 | 0.00 | 0.29 |
+| gap | perc3d_drift | 17/20 | 0 | 0.05 | - | 13.49 | 33.7 | 0.27 | 0.82 |

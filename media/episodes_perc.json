@@ -1,34 +1,32 @@
 {
- "perc_shelf_s4_perc3d": {
+ "perc_shelf_s5_perc3d": {
   "scenario": "shelf",
-  "seed": 4,
+  "seed": 5,
   "method": "perc3d",
   "success": true,
-  "time": 16.6,
+  "time": 18.0,
   "contacts": [],
   "yaw_in_gap": null,
-  "min_clear_top": 0.443
+  "min_clear_top": 0.46
  },
- "perc_shelf_s4_perc2d": {
+ "perc_shelf_s5_perc2d": {
   "scenario": "shelf",
-  "seed": 4,
+  "seed": 5,
   "method": "perc2d",
   "success": true,
-  "time": 14.2,
-  "contacts": [
-   "shelf"
-  ],
+  "time": 14.4,
+  "contacts": [],
   "yaw_in_gap": null,
-  "min_clear_top": 0.195
+  "min_clear_top": 0.22
  },
  "perc_gap_s0_perc3d": {
   "scenario": "gap",
   "seed": 0,
   "method": "perc3d",
   "success": true,
-  "time": 26.3,
+  "time": 45.6,
   "contacts": [],
-  "yaw_in_gap": 88.5,
-  "min_clear_top": 1.13
+  "yaw_in_gap": 87.9,
+  "min_clear_top": 1.124
  }
 }
