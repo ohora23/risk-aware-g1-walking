@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" aria-label="Left: the old prediction paints the person's whole future path into one map, so the robot slows on the crossing line. Right: the 4D cost compares the robot and the person at the same future time, so the robot keeps walking and passes behind.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d1242f"/></marker>
+  </defs>
+  <rect width="880" height="330" fill="#ffffff"/>
+  <g font-family="Inter, Arial, sans-serif" font-size="13" fill="#1f2328">
+    <text x="210" y="26" text-anchor="middle" font-weight="700" font-size="15">v2: future path smeared into one map</text>
+    <text x="660" y="26" text-anchor="middle" font-weight="700" font-size="15">v3: compared at the same future time (4D)</text>
+    <!-- left panel -->
+    <rect x="20" y="50" width="380" height="240" fill="none" stroke="#8c959f"/>
+    <rect x="200" y="58" width="60" height="224" fill="#d1242f" opacity="0.22"/>
+    <circle cx="230" cy="255" r="14" fill="#d1242f"/>
+    <line x1="230" y1="238" x2="230" y2="90" stroke="#d1242f" stroke-width="2" marker-end="url(#r)"/>
+    <text x="270" y="262">person now</text>
+    <text x="270" y="100">whole future sweep</text>
+    <text x="270" y="116">= high risk now</text>
+    <circle cx="70" cy="170" r="10" fill="#1f2328"/>
+    <line x1="82" y1="170" x2="176" y2="170" stroke="#1f2328" stroke-width="2" marker-end="url(#a)"/>
+    <text x="40" y="200">robot</text>
+    <text x="96" y="160">slows on the line,</text>
+    <text x="96" y="214">dodges into the path</text>
+    <!-- right panel -->
+    <rect x="470" y="50" width="380" height="240" fill="none" stroke="#8c959f"/>
+    <circle cx="680" cy="255" r="14" fill="#d1242f"/>
+    <circle cx="680" cy="185" r="14" fill="#d1242f" opacity="0.55"/>
+    <circle cx="680" cy="115" r="14" fill="#d1242f" opacity="0.25"/>
+    <text x="702" y="260">t = 0</text><text x="702" y="200">t = 1 s</text><text x="702" y="120">t = 2 s</text>
+    <circle cx="520" cy="170" r="10" fill="#1f2328"/>
+    <circle cx="600" cy="170" r="10" fill="none" stroke="#1f2328" stroke-dasharray="3 3"/>
+    <circle cx="680" cy="170" r="10" fill="none" stroke="#1f2328" stroke-dasharray="3 3"/>
+    <circle cx="760" cy="170" r="10" fill="none" stroke="#1f2328" stroke-dasharray="3 3"/>
+    <text x="600" y="152" text-anchor="middle">t = 1 s</text><text x="760" y="152" text-anchor="middle">t = 3 s</text>
+    <text x="490" y="82">t = 2 s: robot reaches the line,</text><text x="490" y="98">the person is already past it</text>
+    <line x1="532" y1="170" x2="586" y2="170" stroke="#1f2328" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="612" y1="170" x2="666" y2="170" stroke="#1f2328" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <line x1="692" y1="170" x2="746" y2="170" stroke="#1f2328" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <text x="490" y="300" font-size="12">robot pose at step k is checked against the person at time k·dt; the speed cap sees only t = 0</text>
+    <text x="20" y="310" font-size="12">risk(x) = max over predicted positions, regardless of when the robot gets there</text>
+  </g>
+</svg>

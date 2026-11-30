@@ -1,0 +1,313 @@
+<title>Risk-Aware G1 Walking — Technical Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical report to read and cite
+   IDEA a printed research report: numbered sections, equations set apart, figures with numbered captions
+   PICTURE the system architecture diagram under the abstract
+   COLOUR white paper, near-black ink, one sober blue for the proposed method, red only for failures
+   TYPE Source Serif 4 body + Inter for headings, tables and figure labels
+   LAYOUT single readable column ~760px with wide figures/tables to 1000px; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#16181b,#e7eaed);--mute:light-dark(#58606a,#9aa3ad);--rule:light-dark(#d5d9de,#343a41);--blue:light-dark(#1d4ed8,#7aa2ff);--red:light-dark(#c81e1e,#ff6b6b);--panel:light-dark(#f4f6f8,#1b1e22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.65 "Source Serif 4",Georgia,serif;overflow-x:clip;margin:0}
+.page{max-width:1000px;margin:0 auto;padding-block:clamp(28px,5vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.col{max-width:760px}
+h1,h2,h3,.sans,table,figcaption,.meta,.abstract h2{font-family:Inter,system-ui,sans-serif}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:24px;letter-spacing:-.01em;margin:44px 0 12px;padding-top:10px;border-top:1px solid var(--rule)}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 14px}
+.meta{font-size:14px;color:var(--mute);margin-bottom:22px}
+.meta a{color:inherit}
+a{color:var(--blue)}
+.abstract{background:var(--panel);border-left:3px solid var(--blue);padding:16px 20px;margin:0 0 26px}
+.abstract h2{font-size:14px;margin:0 0 6px;border:0;padding:0;text-transform:none;color:var(--mute)}
+.eq{font-family:"Source Serif 4",Georgia,serif;font-style:normal;margin:14px 0 18px;padding:12px 16px;background:var(--panel);overflow-x:auto;white-space:nowrap;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.eq .n{font-family:Inter,sans-serif;font-size:14px;color:var(--mute)}
+.eq var,var{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;margin:0 2px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.big{font-size:1.5em;vertical-align:-.12em}
+figure{margin:22px 0 26px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:760px}
+figcaption b{color:var(--ink)}
+.imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.scroll{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{color:var(--mute);font-weight:600;border-bottom:1px solid var(--ink)}
+tr.ours td{color:var(--blue);font-weight:600}
+td.bad{color:var(--red)}
+caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
+ul,ol{padding-left:22px;margin:0 0 14px}li{margin-bottom:6px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+pre{background:var(--panel);padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+.refs li{font-size:15px}
+@media(max-width:640px){body{font-size:16px}.imgs{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 5px}}
+</style>
+
+<main class="page">
+<div class="col">
+<h1>Risk-Aware Walking for a Humanoid on a Pretrained Policy: 3D Risk Maps, Spatio-Temporal MPPI and Narrow-Gap Side-Stepping</h1>
+<p class="meta">Technical report · ohora23 · 30 November 2026 · Code: <a href="https://github.com/ohora23/risk-aware-g1-walking">github.com/ohora23/risk-aware-g1-walking</a> (Apache-2.0) · Simulation: MuJoCo, Unitree G1</p>
+
+<div class="abstract"><h2>Abstract</h2>
+<p>We replace only the planning layer above a pretrained, velocity-commanded humanoid walking policy and leave the policy untouched. The layer builds a dense 3D risk grid in which each obstacle contributes a severity-weighted Gaussian of its distance at every body height, plus a severity-independent collision core, and plans with sampling-based MPPI. Three additions matter in the experiments: (i) height-aware risk avoids a chest-height overhang that 2D methods hit (0/20 vs 1/20 collisions); (ii) evaluating moving people at their predicted position <em>at each rollout time</em> instead of smearing their future path into the map cuts person contacts from 18/30 to 3/30 and falls from 3 to 0, and to 0/30 when the person yields; (iii) a rule-based narrow-gap mode side-steps a 0.33–0.36 m opening 20/20 where plain MPPI never finds the centimetre-level alignment. The risk grid can also be built from a noisy virtual depth camera with a voxel map and unknown-space risk, matching the ground-truth map on the overhang task. All results come from frozen-parameter batch evaluations (1,000+ episodes); negative results and superseded versions are reported.</p></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 980 330" role="img" aria-label="System architecture: map source (ground truth or head depth camera with voxel map and person tracker) feeds a static 3D risk grid and a list of moving agents; MPPI or the narrow-gap passer produce velocity commands for the unchanged pretrained G1 policy in MuJoCo, which closes the loop through pose and depth.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g font-family="Inter,sans-serif" font-size="12" fill="none" stroke="currentColor">
+    <rect x="10" y="20" width="250" height="250" stroke-dasharray="4 4" opacity=".6"/>
+    <rect x="30" y="40" width="210" height="40"/><rect x="30" y="110" width="100" height="44"/><rect x="150" y="110" width="90" height="44"/>
+    <rect x="30" y="196" width="100" height="44"/><rect x="150" y="196" width="90" height="44"/>
+    <rect x="320" y="70" width="150" height="56" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="320" y="190" width="150" height="56" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="530" y="70" width="150" height="56" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="530" y="190" width="150" height="56"/>
+    <rect x="740" y="130" width="100" height="56"/><rect x="870" y="130" width="100" height="56"/>
+    <path d="M85 154V196M195 154V196" marker-end="url(#ar)"/>
+    <path d="M240 60H300V90H318" marker-end="url(#ar)"/>
+    <path d="M130 218H140M240 218H300V105H318" marker-end="url(#ar)"/>
+    <path d="M240 228H300V218H318" marker-end="url(#ar)"/>
+    <path d="M470 98H528" marker-end="url(#ar)"/>
+    <path d="M470 218H500V115H528" marker-end="url(#ar)"/>
+    <path d="M395 126V188" marker-end="url(#ar)" stroke-dasharray="3 3"/>
+    <path d="M470 226H528" marker-end="url(#ar)" stroke-dasharray="3 3"/>
+    <path d="M680 98H710V150H738" marker-end="url(#ar)"/>
+    <path d="M680 218H710V166H738" marker-end="url(#ar)"/>
+    <path d="M840 158H868" marker-end="url(#ar)"/>
+    <path d="M920 186V300H85V242" marker-end="url(#ar)"/>
+  </g>
+  <g font-family="Inter,sans-serif" font-size="12" fill="currentColor" text-anchor="middle">
+    <text x="135" y="14" font-weight="700">map source</text>
+    <text x="135" y="58">ground-truth obstacles</text><text x="135" y="72" font-size="11" opacity=".7">or, from the camera:</text>
+    <text x="80" y="128">head depth</text><text x="80" y="143" font-size="11" opacity=".7">D435i model</text>
+    <text x="195" y="128">odometry</text><text x="195" y="143" font-size="11" opacity=".7">(+ drift)</text>
+    <text x="80" y="214">voxel map</text><text x="80" y="229" font-size="11" opacity=".7">log-odds, labels</text>
+    <text x="195" y="214">person</text><text x="195" y="229" font-size="11" opacity=".7">tracker</text>
+    <text x="395" y="93">3D risk grid</text><text x="395" y="109" font-size="11" opacity=".7">static obstacles</text>
+    <text x="395" y="213">moving agents</text><text x="395" y="229" font-size="11" opacity=".7">x, y, vx, vy, S, r</text>
+    <text x="605" y="93">MPPI 256 × 3 s</text><text x="605" y="109" font-size="11" opacity=".7">risk at time t_k</text>
+    <text x="605" y="213">gap passer</text><text x="605" y="229" font-size="11" opacity=".7">if gap fits sideways</text>
+    <text x="790" y="153">G1 policy</text><text x="790" y="168" font-size="11" opacity=".7">pretrained, fixed</text>
+    <text x="920" y="153">MuJoCo</text><text x="920" y="168" font-size="11" opacity=".7">physics</text>
+    <text x="500" y="320" font-size="11" opacity=".8">pose and depth back to the sensors</text>
+    <text x="345" y="160" font-size="11" opacity=".8" text-anchor="start">lethal scan</text>
+    <text x="724" y="124" font-size="11" opacity=".8">vx, vy, ω</text>
+  </g>
+</svg>
+<figcaption><b>Figure 1.</b> System. The pretrained walking policy is fixed; blue boxes are the planning layer contributed here. The risk grid carries static obstacles only; people are passed to MPPI as agents and evaluated at each rollout time. Dashed: the narrow-gap detector scans the grid's lethal cells.</figcaption>
+</figure>
+
+<div class="col">
+<h2>1. Introduction</h2>
+<p>Learned locomotion policies for humanoids now walk robustly when commanded a body velocity, so the open problem for deployment is the layer that decides where and how fast to walk. Common navigation stacks inherit a 2D occupancy costmap from wheeled robots: every obstacle is equally dangerous, overhangs are invisible to a LiDAR slice, and moving people are either ignored or inflated. This work asks how much a humanoid gains from three changes to that layer, measured in closed loop on a real pretrained policy in physics simulation.</p>
+<p><b>Contributions.</b></p>
+<ul>
+<li>A dense 3D risk grid with per-obstacle severity and a collision core, queried at four body heights by MPPI (numpy, 4 ms per plan).</li>
+<li>A spatio-temporal ("4D") person cost and a demonstration that the common alternative — smearing predicted positions into one map — is worse than no prediction.</li>
+<li>A narrow-gap side-step mode for a humanoid whose depth is smaller than its width, and the measured body and tracking models it needs.</li>
+<li>A camera-built version of the grid (noisy depth, voxel map, unknown-space risk, tracker, drift) evaluated against the ground-truth map.</li>
+<li>A frozen-parameter evaluation protocol with superseded versions and negative results kept.</li>
+</ul>
+
+<h2>2. Method</h2>
+<h3>2.1 Static 3D risk</h3>
+<p>Body points <var>x</var> are sampled on a footprint at heights 0.1, 0.5, 0.9 and 1.2 m. For obstacles <var>k</var> with severity <var>S<sub>k</sub></var> (wall 1, cabinet 3, vase 5, shelf 8, person 10) and signed distance <var>d<sub>k</sub></var>:</p>
+<div class="eq"><span><var>R<sub>s</sub></var>(<var>x</var>) = <span class="big">Σ</span><sub><var>k</var></sub> <var>S<sub>k</sub></var> · exp( − max(<var>d<sub>k</sub></var>(<var>x</var>), 0)<sup>2</sup> / 2<var>σ</var><sup>2</sup> ),&nbsp;&nbsp; <var>R<sub>s</sub></var> ← 100 if min<sub><var>k</var></sub> <var>d<sub>k</sub></var>(<var>x</var>) &lt; <var>r</var><sub>lethal</sub></span><span class="n">(1)</span></div>
+<p>with <var>σ</var> = 0.25 m. The collision core exists because a pure severity Gaussian made touching a severity-1 wall cost only 1: the planner either brushed walls or froze. The grid is a dense window (8 × 6 × 2 m at 0.1 m, built in 6 ms) around the robot; a smooth field compresses poorly in an octree and MPPI needs ≈30k vectorised lookups per plan.</p>
+
+<h3>2.2 Camera-built grid</h3>
+<p>A head camera (87° × 58°, 212 × 120) renders depth through mujoco-realsensor's sensor model (z² noise, edge holes, 0.2–10 m); MuJoCo segmentation supplies class labels as a stand-in for a detector. Points update a world-fixed voxel map with log-odds <var>L</var> ← clip(<var>L</var> + 0.85 per hit, − 0.4 per ray pass); a voxel is occupied when <var>L</var> &gt; 1.0, i.e. after two hits. Per class, an exact 3D Euclidean distance transform (2D per layer, exact 1D lower envelope along z) gives <var>d<sub>k</sub></var>. Unseen voxels add <var>R<sub>u</sub></var> = <var>s<sub>u</sub></var> exp(−<var>d<sub>u</sub></var><sup>2</sup>/2<var>σ</var><sup>2</sup>), <var>s<sub>u</sub></var> = 1, combined by max, which slows the robot into unexplored space. The robot's own footprint column is cleared each tick. People are not mapped; a tracker takes the centroid of their points and an EMA velocity. A drift variant integrates odometry with 1 % scale error and 0.5°/m yaw drift and builds the map in that frame; the goal stays fixed in the map frame.</p>
+
+<h3>2.3 Moving people: spatio-temporal cost</h3>
+<p>Agent <var>j</var> observed now at (<var>p<sub>j</sub></var>, <var>v<sub>j</sub></var>) is evaluated at the time <var>t<sub>k</sub></var> = (<var>k</var>+1)Δ<var>t</var> of rollout step <var>k</var>, with uncertainty growing in time (<var>σ<sub>v</sub></var> = 0.15 m/s):</p>
+<div class="eq"><span><var>R<sub>d</sub></var>(<var>x</var>, <var>t<sub>k</sub></var>) = <span class="big">Σ</span><sub><var>j</var></sub> <var>S<sub>j</sub></var> · exp( − max(‖<var>x</var> − (<var>p<sub>j</sub></var> + <var>v<sub>j</sub></var> <var>t<sub>k</sub></var>)‖ − <var>r<sub>j</sub></var>, 0)<sup>2</sup> / 2(<var>σ</var> + <var>σ<sub>v</sub></var> <var>t<sub>k</sub></var>)<sup>2</sup> )</span><span class="n">(2)</span></div>
+<p>The earlier version put the person in the static grid at its current and four predicted positions with weights 1 − 0.5<var>i</var>/<var>n</var> (max over them). Figure 2 shows why that fails.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 900 300" role="img" aria-label="Left, smeared prediction: the person's whole future path is high risk now, so the robot slows on the crossing line and steps into the person's direction of travel. Right, spatio-temporal: each robot rollout pose is compared with the person at the same time, so the robot keeps walking and reaches the line after the person has passed.">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g font-family="Inter,sans-serif" font-size="12" fill="currentColor">
+    <text x="215" y="18" text-anchor="middle" font-weight="700" font-size="13">smeared prediction (v2)</text>
+    <text x="675" y="18" text-anchor="middle" font-weight="700" font-size="13">spatio-temporal cost (v3)</text>
+    <rect x="20" y="30" width="390" height="230" fill="none" stroke="currentColor" opacity=".4"/>
+    <rect x="200" y="36" width="64" height="218" fill="var(--red)" opacity=".18"/>
+    <circle cx="232" cy="230" r="13" fill="var(--red)"/>
+    <line x1="232" y1="214" x2="232" y2="66" stroke="var(--red)" stroke-width="2" marker-end="url(#a2)"/>
+    <circle cx="70" cy="150" r="9"/>
+    <line x1="81" y1="150" x2="176" y2="150" stroke="currentColor" stroke-width="2" marker-end="url(#a2)"/>
+    <text x="276" y="238">person now</text>
+    <text x="276" y="80">whole sweep</text><text x="276" y="95">is risky now</text>
+    <text x="44" y="178">robot</text>
+    <text x="96" y="138">slows on the line,</text>
+    <text x="96" y="196">dodges into the path</text>
+    <rect x="480" y="30" width="390" height="230" fill="none" stroke="currentColor" opacity=".4"/>
+    <circle cx="690" cy="230" r="13" fill="var(--red)"/>
+    <circle cx="690" cy="170" r="13" fill="var(--red)" opacity=".5"/>
+    <circle cx="690" cy="100" r="13" fill="var(--red)" opacity=".25"/>
+    <text x="712" y="234">t = 0</text><text x="712" y="174">t = 1 s</text><text x="712" y="104">t = 2 s</text>
+    <circle cx="530" cy="150" r="9"/>
+    <circle cx="610" cy="150" r="9" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>
+    <circle cx="690" cy="150" r="9" fill="none" stroke="var(--blue)" stroke-width="1.6"/>
+    <circle cx="770" cy="150" r="9" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>
+    <line x1="541" y1="150" x2="598" y2="150" stroke="currentColor" stroke-width="2" marker-end="url(#a2)"/>
+    <line x1="621" y1="150" x2="678" y2="150" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+    <line x1="701" y1="150" x2="758" y2="150" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+    <text x="610" y="134" text-anchor="middle">t = 1 s</text><text x="770" y="134" text-anchor="middle">t = 3 s</text>
+    <text x="500" y="56" fill="var(--blue)">robot at the line at t = 2 s,</text><text x="500" y="72" fill="var(--blue)">the person is already past</text>
+    <text x="20" y="284" font-size="11" opacity=".8">risk(x) = max over predicted positions, whenever the robot gets there</text>
+    <text x="480" y="284" font-size="11" opacity=".8">rollout step k is checked against the person at time k·Δt; speed cap uses t = 0 only</text>
+  </g>
+</svg>
+<figcaption><b>Figure 2.</b> Why smearing hurts. In v2 the crossing band is risky at every time, so the speed cap slows the robot exactly on the line, and because far predictions are down-weighted, moving away from the person's current position moves the robot into its future path. Measured at first contact (seeds 2/7/13): robot on the line (x − x<sub>cross</sub> = −0.02…+0.13 m) at 0.24–0.27 m/s, displaced toward the person's heading.</figcaption>
+</figure>
+
+<div class="col">
+<h3>2.4 MPPI</h3>
+<p>Rollouts use a body-frame unicycle with measured tracking gains (<var>v<sub>x</sub></var>, <var>v<sub>y</sub></var>, <var>ω</var> scaled by 1.006, 0.823, 0.786 for the 29-dof G1). For each of 256 samples over <var>H</var> = 30 steps of 0.1 s, with goal <var>g</var>, rollout poses (<var>p<sub>t</sub></var>, <var>ψ<sub>t</sub></var>), bearing <var>β<sub>t</sub></var> to the goal and body points <var>x<sub>t,b</sub></var>:</p>
+<div class="eq"><span><var>J</var> = <span class="frac"><span><var>w<sub>g</sub></var></span><span><var>H</var></span></span><span class="big">Σ</span><sub><var>t</var></sub>‖<var>p<sub>t</sub></var> − <var>g</var>‖ + <var>w<sub>T</sub></var>‖<var>p<sub>H</sub></var> − <var>g</var>‖ + <var>w<sub>r</sub></var> max<sub><var>t</var>,<var>b</var></sub>(<var>R<sub>s</sub></var> + <var>R<sub>d</sub></var>)(<var>x<sub>t,b</sub></var>, <var>t</var>) + <var>w<sub>c</sub></var><span class="big">Σ</span>‖<var>u<sub>t</sub></var>‖<sup>2</sup></span><span class="n">(3a)</span></div>
+<div class="eq"><span>&nbsp;&nbsp;&nbsp;+ <span class="frac"><span><var>w<sub>h</sub></var></span><span><var>H</var></span></span><span class="big">Σ</span><sub><var>t</var></sub>(1 − cos(<var>ψ<sub>t</sub></var> − <var>β<sub>t</sub></var>)) min(‖<var>p<sub>t</sub></var> − <var>g</var>‖, 1) + <var>w<sub>b</sub></var><span class="big">Σ</span>max(0, −<var>v<sub>x,t</sub></var>)<sup>2</sup> + <var>w<sub>l</sub></var><span class="big">Σ</span><var>v<sub>y,t</sub></var><sup>2</sup></span><span class="n">(3b)</span></div>
+<div class="eq"><span><var>ω<sub>i</sub></var> ∝ exp( − (<var>J<sub>i</sub></var> − <var>J</var><sub>min</sub>) / <var>λ</var>(<var>J</var><sub>med</sub> − <var>J</var><sub>min</sub>) ),&nbsp;&nbsp; <var>u</var> = <span class="big">Σ</span> <var>ω<sub>i</sub></var><var>u<sub>i</sub></var>,&nbsp;&nbsp; (<var>v<sub>x</sub></var>, <var>v<sub>y</sub></var>) ← (<var>v<sub>x</sub></var>, <var>v<sub>y</sub></var>) / (1 + <var>β</var><var>R</var><sub>0</sub>)</span><span class="n">(4)</span></div>
+<p>Weights <var>w<sub>g</sub></var> = 10, <var>w<sub>T</sub></var> = 10, <var>w<sub>r</sub></var> = 1, <var>w<sub>c</sub></var> = 0.005, <var>w<sub>h</sub></var> = 3, <var>w<sub>b</sub></var> = 10, <var>w<sub>l</sub></var> = 0.5, <var>λ</var> = 0.1, <var>β</var> = 0.5; 20 % of samples are drawn around zero with doubled noise. Each term was added for a measured failure: a too-large control cost made standing optimal; a fixed temperature gave near-uniform weights; without the terminal term "stand still" beat any risky-but-feasible pass (deadlock); without the heading terms the goal was position-only, so walking backward was as cheap as walking forward and the robot back-stepped after the gap (57 commands with <var>v<sub>x</sub></var> &lt; −0.1 on one seed, down to −0.78 m/s). <var>R</var><sub>0</sub> is the risk at the current pose with people at <var>t</var> = 0 only.</p>
+
+<h3>2.5 Narrow-gap mode and body models</h3>
+<p>Scan lines across the goal heading find the widest free interval <var>w</var> of the lethal grid on each line. An opening with depth ≤ <var>w</var> &lt; 2 × half-width triggers a feedback controller (Figure 3). MPPI alone never threaded such a gap: the feasible pelvis window is 8–11 cm wide, and even a hand-made ideal turn-and-slide hit the core from 2° of yaw error. The 12-dof G1 model has forearms fixed forward (0.44 m deep at 0.8–0.95 m height vs 0.36 m wide), so side-stepping gains nothing; the gap study uses the 29-dof model with arms PD-held (0.23 m × 0.37 m), after copying the policy's joint armature/damping/friction into it (without them it falls immediately). For the person study, the 12-dof outline including the forearms (x −0.07…+0.38 m, y ±0.18 m) is the "body12" footprint; the earlier pelvis column + 0.25 m missed the forearms, which caused every remaining contact with a yielding person.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 960 170" role="img" aria-label="Gap passer states: MPPI hands over to approach when a narrow gap is ahead, then rotate to sideways, slide through with centreline feedback, turn to face the travel direction, and hand back to MPPI.">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g font-family="Inter,sans-serif" font-size="12" fill="none" stroke="currentColor">
+    <rect x="10" y="50" width="120" height="46" rx="23"/>
+    <rect x="200" y="50" width="120" height="46" rx="23" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="390" y="50" width="120" height="46" rx="23" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="580" y="50" width="120" height="46" rx="23" stroke="var(--blue)" stroke-width="1.6"/>
+    <rect x="770" y="50" width="120" height="46" rx="23" stroke="var(--blue)" stroke-width="1.6"/>
+    <path d="M130 73H198M320 73H388M510 73H578M700 73H768" marker-end="url(#a3)"/>
+    <path d="M830 96V140H70V98" marker-end="url(#a3)"/>
+  </g>
+  <g font-family="Inter,sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+    <text x="70" y="78">MPPI</text><text x="260" y="78">approach</text><text x="450" y="78">rotate</text><text x="640" y="78">slide</text><text x="830" y="78">turn</text>
+    <g font-size="11" opacity=".85"><text x="165" y="40">gap ahead</text><text x="165" y="28">s₀ &lt; 1.2 m</text>
+    <text x="355" y="40">at stand-off</text><text x="355" y="28">&lt; 5 cm</text>
+    <text x="545" y="40">sideways</text><text x="545" y="28">yaw err &lt; 3°</text>
+    <text x="735" y="40">past barrier</text>
+    <text x="450" y="160">facing travel direction (&lt; 10°): hand back, gap passed once</text>
+    <text x="640" y="114">0.12 m/s, centreline P k = 3</text></g>
+  </g>
+</svg>
+<figcaption><b>Figure 3.</b> Narrow-gap passer. The <i>turn</i> state was added after the robot, handed back sideways, mixed backward steps into MPPI's turn; commands are divided by the measured tracking gains.</figcaption>
+</figure>
+
+<div class="col">
+<h2>3. Experimental setup</h2>
+<p>MuJoCo 3.14, Unitree G1 with the unitree_rl_gym pretrained 12-joint leg policy (50 Hz, velocity command), planning at 10 Hz with a 0.4 low-pass on commands. CPU only.</p>
+<div class="scroll"><table>
+<caption>Table 1. Scenarios (seed-jittered layouts).</caption>
+<thead><tr><th>scenario</th><th>what it tests</th><th>layout</th></tr></thead>
+<tbody>
+<tr><td>shelf</td><td>overhang invisible to a 2D slice</td><td>shelf at 0.95–1.05 m protruding 0.55–0.75 m, low cabinet opposite so the floor-level free space lies under the shelf</td></tr>
+<tr><td>gap</td><td>opening narrower than the body width</td><td>full-height partition, opening 0.33–0.36 m (29-dof G1: 0.23 m deep, 0.37 m wide)</td></tr>
+<tr><td>crossing</td><td>a person crossing the path</td><td>doorways in both walls; person 0.6–1.0 m/s, started to reach the centreline when a 0.6 m/s robot would (± 1.5 s); planners see only its current velocity</td></tr>
+<tr><td>crossing_yield</td><td>a person who yields</td><td>as above, but the person stops while the robot is ahead within 0.5 m</td></tr>
+</tbody></table></div>
+<p><b>Metrics.</b> Success (goal within 0.3 m, 0.5 m for drift), falls, contacts (MuJoCo contacts between robot and obstacle geoms), minimum distance from the body column to the highest-severity obstacle, and risk exposure ∫ max<sub><var>b</var></sub> <var>R</var> d<var>t</var> scored with the same ground-truth grid for every method.</p>
+<p><b>Protocol.</b> Acceptance tests were written before each implementation. Parameters were tuned on seed 0 only, frozen and hashed (sha256) before batch runs of 20–30 seeds. Any later change produced a new version (v2, v3) and the old hashes are recorded as superseded; earlier negative results are kept.</p>
+
+<h2>4. Results</h2>
+<h3>4.1 Overhang</h3>
+<div class="scroll"><table>
+<caption>Table 2. Shelf, 20 seeds (v2).</caption>
+<thead><tr><th>map</th><th>method</th><th>collisions</th><th>shelf distance mean (worst)</th><th>exposure</th><th>time</th></tr></thead>
+<tbody>
+<tr class="ours"><td>ground truth</td><td>3D risk</td><td>0/20</td><td>0.49 m (0.44)</td><td>8.08</td><td>15.3 s</td></tr>
+<tr><td>ground truth</td><td>2D slice risk</td><td class="bad">1/20</td><td>0.27 m (0.18)</td><td>10.30</td><td>13.1 s</td></tr>
+<tr><td>ground truth</td><td>2D binary inflation (Nav2-like)</td><td class="bad">1/20</td><td>0.32 m (0.20)</td><td>8.69</td><td>12.9 s</td></tr>
+<tr class="ours"><td>camera</td><td>3D risk</td><td>0/20</td><td>0.49 m (0.42)</td><td>8.91</td><td>18.1 s</td></tr>
+<tr><td>camera</td><td>2D slice</td><td>0/20</td><td>0.33 m (0.22)</td><td>9.78</td><td>14.9 s</td></tr>
+<tr class="ours"><td>camera + drift</td><td>3D risk</td><td>0/20</td><td>0.49 m (0.43)</td><td>9.95</td><td>18.8 s</td></tr>
+</tbody></table></div>
+<p>3D risk keeps about twice the clearance of 2D methods. On the camera map the 2D slice did not collide in this run, so the advantage there is in clearance, not in collisions; 0/20 vs 1/20 is not a statistically strong difference.</p>
+</div>
+<figure><div class="imgs"><img src="media/shelf_s4_ours3d.jpg" alt="3D risk: G1 keeps away from the shelf"><img src="media/shelf_s4_ours2d.jpg" alt="2D slice: G1 walks under the shelf and touches it"></div>
+<figcaption><b>Figure 4.</b> Shelf, seed 4, ground truth: 3D risk (left, 0.45 m) and 2D slice (right, touches the shelf at 0.20 m).</figcaption></figure>
+
+<div class="col">
+<h3>4.2 Narrow gap</h3>
+<div class="scroll"><table>
+<caption>Table 3. Gap 0.33–0.36 m, 20 seeds (v2).</caption>
+<thead><tr><th>map</th><th>method</th><th>clean passes</th><th>contacts</th><th>yaw in gap</th><th>time</th></tr></thead>
+<tbody>
+<tr class="ours"><td>ground truth</td><td>side-step gap mode</td><td>20/20</td><td>0/20</td><td>87°</td><td>24.9 s</td></tr>
+<tr><td>ground truth</td><td>circular-footprint MPPI</td><td class="bad">0/20</td><td>0/20</td><td>–</td><td>timeout</td></tr>
+<tr class="ours"><td>camera</td><td>side-step gap mode</td><td>20/20</td><td>0/20</td><td>–</td><td>33.9 s</td></tr>
+<tr><td>camera + drift</td><td>side-step gap mode</td><td>17/20</td><td class="bad">1/20</td><td>–</td><td>33.7 s</td></tr>
+</tbody></table></div>
+<p>The circular baseline cannot fit by construction (its 0.215 m core leaves no free centres), so this compares the gap mode with plain MPPI; oriented-footprint MPPI without the mode also failed.</p>
+
+<h3>4.3 A person crossing the path</h3>
+<div class="scroll"><table>
+<caption>Table 4. Crossing, 30 seeds per condition (v3, body12 footprint).</caption>
+<thead><tr><th>method</th><th>no yield: contacts</th><th>falls</th><th>success</th><th>yields: contacts</th><th>worst distance</th><th>success</th></tr></thead>
+<tbody>
+<tr><td>3D, prediction smeared</td><td class="bad">18/30</td><td class="bad">3</td><td>27/30</td><td>2/30</td><td>0.30 m</td><td>28/30</td></tr>
+<tr><td>3D, no prediction</td><td class="bad">16/30</td><td class="bad">3</td><td>27/30</td><td>4/30</td><td>0.19 m</td><td>27/30</td></tr>
+<tr><td>2D binary inflation</td><td class="bad">14/30</td><td class="bad">3</td><td>27/30</td><td>4/30</td><td>0.16 m</td><td>26/30</td></tr>
+<tr class="ours"><td>4D spatio-temporal</td><td>3/30</td><td>0</td><td>29/30</td><td>0/30</td><td>0.54 m</td><td>30/30</td></tr>
+</tbody></table></div>
+<p>The 4D cost is also the fastest (14.6 s vs 16.1–16.3 s for a non-yielding person). With the earlier pelvis-column footprint the ranking was the same (4D 11/30 vs smeared 23/30 contacts, 0 vs 5 falls). The remaining contacts come from a person who walks into the robot without yielding. Camera-map variants scored 0/30 in both conditions but arrived about 5 s later than the person's timing assumes and never met it (minimum distance ≥ 0.84 m), so they are not evidence of avoidance.</p>
+</div>
+<figure><div class="imgs"><img src="media/cross_s13_ours3d.jpg" alt="smeared prediction, seed 13: robot slows near the crossing"><img src="media/cross_s13_ours4d.jpg" alt="4D cost, seed 13: robot passes without contact"></div>
+<figcaption><b>Figure 5.</b> Crossing, seed 13: smeared prediction (left) touches the person and falls; the 4D cost (right) passes at 0.44 m.</figcaption></figure>
+
+<div class="col">
+<h2>5. Failures found and what changed</h2>
+<ul>
+<li><b>Prediction smear.</b> The first person model made things worse than no prediction (23/30 contacts, 5 falls); replaced by the spatio-temporal cost.</li>
+<li><b>Position-only goal.</b> Backward walking after the gap; a backward-speed clamp hid it but changed paths and exposed a false gap, so it was removed in favour of heading and forward-walking costs.</li>
+<li><b>Flying pixels.</b> Depth edges of the partition, seen through the gap and never re-observed, became phantom lethal voxels next to the robot; the speed cap then crawled at 2 %. Fixed by a two-hit occupancy rule and footprint clearing.</li>
+<li><b>Detector hardening that backfired.</b> Requiring observed-free space, then bounded openings, dropped camera-map gap success to 2/8; both were reverted and are listed as open work.</li>
+<li><b>Body model.</b> Contacts with a yielding person were the 12-dof forearms at +0.37 m; the footprint did not cover them.</li>
+<li><b>Mutual waiting.</b> With the smeared prediction, a yielding person and the robot could wait for each other until timeout.</li>
+<li><b>GL backend.</b> Depth renders differ slightly between EGL and GLFW and changed a camera-map outcome; the backend is pinned.</li>
+</ul>
+
+<h2>6. Limitations</h2>
+<p>Simulation only; labels from segmentation; drift is a model, not SLAM; hand-set severities; a kinematic person that never avoids; 20–30 seeds; a rule-based gap mode that assumes a barrier perpendicular to the goal heading; camera-based person avoidance not yet tested fairly.</p>
+
+<h2>7. Future work</h2>
+<ol>
+<li>Trigger the crossing person on the robot's position so every method meets it, and evaluate the camera 4D planner over 100 seeds.</li>
+<li>A real detector or injected label noise; real odometry/SLAM (e.g. KISS-ICP) and an octree or nvblox map.</li>
+<li>CVaR instead of the maximum over the rollout, interactive pedestrian models, data-driven severities.</li>
+<li>Whole-body responses (ducking under the shelf) with a motion tracker such as SuperMimic, then transfer to a real G1 with a D435i calibrated through mujoco-realsensor.</li>
+</ol>
+
+<h2>8. Reproducibility</h2>
+<p>Frozen parameter hashes (sha256 prefixes): v2 <code>params.json 3ba09cb8</code>, <code>params_gap.json 6f387727</code>, <code>params_perc.json eccb6344</code>, <code>params_gap_perc.json 39d63592</code>; v3 <code>params_v3.json 76dab463</code>, <code>params_perc_v3.json 3292be3b</code>. Superseded v1 hashes and every design change with its evidence are in <code>progress.txt</code>.</p>
+<pre>export MUJOCO_GL=egl UNITREE_RL_GYM=/path/to/unitree_rl_gym REALSENSOR_ROOT=/path/to/mujoco-realsensor
+python eval.py                    # shelf + corridor (v2)
+python eval.py --gap              # narrow gap
+python eval.py --perc             # camera map, drift
+python eval.py --body12           # crossing, both person models (v3)
+for t in tests/test_*.py; do python $t; done</pre>
+
+<h2>References</h2>
+<ol class="refs">
+<li>G. Williams et al., "Aggressive driving with model predictive path integral control," ICRA 2016.</li>
+<li>A. Hornung et al., "OctoMap: an efficient probabilistic 3D mapping framework based on octrees," Autonomous Robots, 2013.</li>
+<li>S. Macenski et al., "The Marathon 2: a navigation system," IROS 2020 (Nav2 costmaps).</li>
+<li>P. F. Felzenszwalb, D. P. Huttenlocher, "Distance transforms of sampled functions," Theory of Computing, 2012.</li>
+<li>Unitree Robotics, unitree_rl_gym (pretrained G1 policy). MuJoCo, Google DeepMind. mujoco-realsensor (virtual camera model).</li>
+</ol>
+</div>
+</main>

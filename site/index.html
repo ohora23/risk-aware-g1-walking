@@ -1,0 +1,116 @@
+<title>Risk-Aware G1 Walking</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a project page a recruiter or engineer reads in one minute
+   IDEA a robotics lab's project card: the robot doing the hard thing, three measured numbers, links to the evidence
+   PICTURE the G1 side-stepping through a gap that is narrower than its shoulders (video)
+   COLOUR white ground, near-black ink, one blue accent for what is new here
+   TYPE Inter Tight display + Inter text
+   LAYOUT laptop: title and pitch over a wide video with the three numbers in a column beside it; phone: title, video, numbers */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#121417,#e9ecef);--mute:light-dark(#5a626c,#9ba4ae);--rule:light-dark(#dde1e5,#30363c);--blue:light-dark(#1d4ed8,#7aa2ff);--panel:light-dark(#f3f5f7,#1a1d21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(34px,4.6vw,52px);margin:0 0 12px;max-width:18ch}
+h2{font-size:clamp(22px,2.4vw,28px);margin:0 0 16px}
+p{margin:0 0 12px;max-width:66ch}
+.pitch{font-size:18px;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.links a.pri{background:var(--ink);color:var(--bg)}
+.links a:hover{border-color:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);margin-top:28px;align-items:stretch}
+video,.hero img{display:block;width:100%;background:#000}
+.stats{display:grid;grid-template-rows:repeat(3,auto);gap:0;align-content:start}
+.stat{border-top:1px solid var(--rule);padding:14px 0}
+.stat:first-child{border-top:2px solid var(--ink)}
+.num{font-size:clamp(34px,3.6vw,46px);font-weight:700;color:var(--blue);white-space:nowrap}
+.num small{font-size:.45em;color:var(--mute);font-weight:600;margin-left:6px}
+.stat p{font-size:14px;color:var(--mute);margin:2px 0 0}
+.cap{font-size:14px;color:var(--mute);margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--rule)}
+.steps div{padding:16px;border-left:1px solid var(--rule)}
+.steps div:first-child{border-left:0}
+.steps b{display:block;margin-bottom:4px}
+.steps span{font-size:14px;color:var(--mute)}
+.steps .new b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+figure{margin:0}
+figcaption{font-size:14px;margin-top:8px}
+figcaption b{display:block;font-size:15px}
+figcaption span{color:var(--mute)}
+.alt{background:var(--panel)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{border:1px solid var(--rule);padding:4px 10px;font-size:14px;white-space:nowrap}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:12px}.stat:first-child{border-top:1px solid var(--rule)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:nth-child(3){border-left:0}.steps div:nth-child(n+3){border-top:1px solid var(--rule)}}
+@media(max-width:600px){.stats,.grid,.two,.steps{grid-template-columns:1fr}.steps div{border-left:0;border-top:1px solid var(--rule)}.steps div:first-child{border-top:0}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Risk-Aware Walking for the Unitree G1</h1>
+  <p class="pitch">A planning layer for a pretrained humanoid walking policy: a 3D risk map that knows which obstacles matter and at what height, MPPI that compares the robot and a moving person at the same future time, and a side-step mode for gaps narrower than the robot's shoulders. The walking policy itself is never retrained.</p>
+  <div class="links">
+    <a class="pri" href="https://claude.ai/artifact/7w14DE41x9QLFvijZnWrmS">Technical report</a>
+    <a href="https://claude.ai/artifact/4myzWS4qEf2GdYCCAzDGwB">Results with videos</a>
+    <a href="https://github.com/ohora23/risk-aware-g1-walking">Code on GitHub</a>
+  </div>
+  <div class="hero">
+    <figure>
+      <video src="media/gap_s0_oriented.webm" poster="media/gap_s0_oriented.jpg" controls muted loop playsinline preload="metadata" aria-label="G1 rotates sideways and slides through a 0.35 m opening"></video>
+      <p class="cap">MuJoCo, 2× speed. The opening (0.33–0.36 m) is narrower than the G1's shoulders (0.37 m) and wider than its depth (0.23 m): the robot detects it in its risk map, turns sideways, slides through, and turns back.</p>
+    </figure>
+    <div class="stats">
+      <div class="stat"><div class="num">18 → 3<small>/ 30</small></div><p>contacts with a person crossing the path, after replacing a smeared prediction with a spatio-temporal cost; falls 3 → 0</p></div>
+      <div class="stat"><div class="num">0<small>/ 20</small></div><p>collisions with a chest-height shelf on both ground-truth and camera-built maps; 2D LiDAR-slice and Nav2-style planners hit it 1/20 on the ground-truth map</p></div>
+      <div class="stat"><div class="num">20<small>/ 20</small></div><p>clean passes through a gap narrower than the robot's shoulders, where a circular-footprint MPPI passes 0/20</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div><b>Sense</b><span>Ground-truth obstacles, or a virtual D435i head depth camera into a voxel map with unknown-space risk and a person tracker</span></div>
+    <div class="new"><b>3D risk map</b><span>Severity × Gaussian of distance at four body heights, plus a collision core; exact 3D distance transform per class</span></div>
+    <div class="new"><b>4D MPPI</b><span>256 rollouts × 3 s; people evaluated at their predicted position at each rollout time; heading and forward-walking costs; 4 ms per plan</span></div>
+    <div><b>Walk</b><span>Velocity commands to the unchanged pretrained G1 policy (unitree_rl_gym) in MuJoCo; a rule-based side-step mode for narrow gaps</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Highlights</h2>
+  <div class="grid">
+    <figure><video src="media/cross_s13_ours4d.webm" poster="media/cross_s13_ours4d.jpg" controls muted loop playsinline preload="metadata"></video>
+      <figcaption><b>Passing behind a crossing person</b><span>Same seed, the smeared-prediction planner slows on the crossing line, is hit and falls; the 4D cost keeps 0.44 m.</span></figcaption></figure>
+    <figure><video src="media/perc_shelf_s5_perc3d.webm" poster="media/perc_shelf_s5_perc3d.jpg" controls muted loop playsinline preload="metadata"></video>
+      <figcaption><b>Planning from what the camera saw</b><span>Head depth with noise and holes, and the perceived risk map from above: the chest-height shelf is avoided at 0.46 m.</span></figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>What I did</h2>
+    <ul>
+      <li>Designed and implemented the risk map, MPPI planner, spatio-temporal person cost, narrow-gap controller and camera-map pipeline (Python, numpy, OpenCV, MuJoCo).</li>
+      <li>Measured the robot instead of assuming it: body outlines from collision meshes, command-tracking gains, lateral sway, and the joint dynamics missing from the 29-dof model.</li>
+      <li>Ran 1,000+ closed-loop episodes with parameters frozen and hashed before each batch; kept superseded versions and negative results, such as prediction smearing making contacts worse than no prediction.</li>
+      <li>Traced failures to causes with evidence: flying-pixel phantom obstacles, a position-only goal causing backward walking, and forearm contacts outside the planner's footprint.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Stack and limits</h2>
+    <div class="tags"><span>MuJoCo 3.14</span><span>MPPI</span><span>numpy</span><span>OpenCV</span><span>PyTorch (policy inference)</span><span>Voxel mapping</span><span>3D EDT</span><span>Unitree G1</span><span>unitree_rl_gym</span><span>mujoco-realsensor</span></div>
+    <p style="margin-top:16px">Simulation only. Labels come from segmentation and drift is a model, not SLAM; severities are hand-set; the crossing person is kinematic. Camera-based person avoidance and a real robot are the next steps.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">ohora23 · November 2026 · Apache-2.0 · <a href="https://github.com/ohora23/risk-aware-g1-walking">github.com/ohora23/risk-aware-g1-walking</a></div></footer>
