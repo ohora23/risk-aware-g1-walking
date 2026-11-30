@@ -22,7 +22,7 @@ def record(name, scenario, seed, method, footprint, params, label):
     frames = []
     state = {}
 
-    def on_step(w, mode):
+    def on_step(w, mode, perceiver=None):
         if "r" not in state:
             w.m.vis.global_.offwidth, w.m.vis.global_.offheight = W, H
             state["r"] = mujoco.Renderer(w.m, H, W)

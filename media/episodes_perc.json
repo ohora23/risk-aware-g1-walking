@@ -1,0 +1,34 @@
+{
+ "perc_shelf_s4_perc3d": {
+  "scenario": "shelf",
+  "seed": 4,
+  "method": "perc3d",
+  "success": true,
+  "time": 16.6,
+  "contacts": [],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.443
+ },
+ "perc_shelf_s4_perc2d": {
+  "scenario": "shelf",
+  "seed": 4,
+  "method": "perc2d",
+  "success": true,
+  "time": 14.2,
+  "contacts": [
+   "shelf"
+  ],
+  "yaw_in_gap": null,
+  "min_clear_top": 0.195
+ },
+ "perc_gap_s0_perc3d": {
+  "scenario": "gap",
+  "seed": 0,
+  "method": "perc3d",
+  "success": true,
+  "time": 26.3,
+  "contacts": [],
+  "yaw_in_gap": 88.5,
+  "min_clear_top": 1.13
+ }
+}

@@ -110,6 +110,7 @@ class HeadSensor:
         """(points (N,3) in GT world, class names (N,), source geom ids (N,), camera position (3,))."""
         d = walker.d
         _, depth = self.cam.render(d, depth=True)
+        self.last_depth = depth  # kept for visualisation
         self.seg_r.update_scene(d, self.cam_id)
         seg = self.seg_r.render()
         z = depth[self.v, self.u]

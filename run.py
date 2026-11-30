@@ -68,6 +68,7 @@ class Perceiver:
         grid = risk_from_map(self.map, est[:2], people, self.tmpl, size=tuple(self.p["grid_size"]),
                              sigma=self.p["sigma"], lethal=lethal, s_unknown=self.q["s_unknown"],
                              horizon=self.p["pred_horizon"], n_pred=self.p["n_pred"], slice_z=self.slice_z)
+        self.last = dict(grid=grid, est=est, depth=self.sens.last_depth)  # for visualisation
         return grid, est
 
     def close(self):
@@ -135,7 +136,7 @@ def episode(scenario, seed, method, p, footprint="point", on_step=None):
             min_clear[o.name] = min(min_clear[o.name], float(signed_distance(o, pos[o.name], body).min()))
         contacts |= w.contacts()
         if on_step:
-            on_step(w, passer.mode if passer else "mppi")
+            on_step(w, passer.mode if passer else "mppi", perceiver)
         if w.fallen():
             break
         believed = perceiver.loc.update(pose) if perceiver else pose  # the robot stops where it thinks the goal is
