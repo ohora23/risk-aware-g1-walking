@@ -101,3 +101,7 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - GT path regression after these edits: corridor 13.0/1.709/1.703, shelf 14.6/7.656/0.455, gap 22.5/89.4 (same).
 - FROZEN params_perc.json sha256 = a1e51994a44127892321679e93daec9ff11b4414caa2e8385e3e1a65c9202cdd
 - FROZEN params_gap_perc.json sha256 = a5b5dea64f7ed70fc58c9ae0f3f3ec5c27f3e1f7e7f09d5b4752845595eeb927
+- Perceived eval (160 episodes, results_perc.md): perc3d matches the GT map: shelf 0/20 contacts, shelf clearance
+  0.49 / worst 0.44 (GT 0.49 / 0.40), +2.2 s slower (unknown-space risk). perc2d 1/20 shelf contact (worst 0.18).
+  Drift (max pose error ~0.27 m): no contacts anywhere; gap drift 19/20 success, the one failure stopped 0.512 m
+  from the goal (> 0.5 m success tolerance) after passing the gap cleanly. Corridor person again never came close.
