@@ -133,3 +133,6 @@ params.json 3ba09cb806a773301d458c46f72575ad8c804f08037902aa226dd1806f38e716
 params_gap.json 6f38772755a5af504967d92886d3e1fb98cac38bf10f69c9c35f7df460217c73
 params_perc.json eccb634403cc06fde374f7116a4d8ee1fc3fd7347a07c2106fce54a15d51f3d2
 params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968edcd2
+- v2 evals (320): GT shelf 3D 0/20 vs 2D 1/20 each; camera shelf 3D 0/20, 2D 0/20 (worst 0.22 m) -> the 3D edge
+  is not visible on the camera map this time; gap GT 20/20, camera 20/20, camera+drift 17/20 (1 contact).
+  Report v3 published with re-rendered videos (camera shelf comparison on seed 5).
