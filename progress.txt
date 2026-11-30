@@ -173,3 +173,11 @@ params_gap_perc.json 39d6359265b84a026a379eb41356dedfcf93a3ae92be22f189858c25968
   (ours3d 23/30, 5 falls), mean min dist 0.40 m, fastest 14.1 s; perc4d 30/30, 0 falls, 7/30 contacts, 0.66 m mean,
   0.30 within 0.5 m (best). Corridor regression 20/20 contact-free for both. Remaining contacts: a non-yielding
   person walks into the robot (e.g. seed 3 for every method).
+- crossing_yield eval (person stops 0.5 m before the robot, 30 seeds): all GT methods 30/30 success, 0 falls,
+  person contact ours3d 4, nopred 4, binary2d 3, ours4d 5 (/30); perc3d 1, perc4d 0/30 (mean min dist 0.72 m).
+  With a yielding person the prediction method matters little for the GT planners.
+- Cause of the remaining contacts (verified, ours4d seeds 6/8/24): first contact point in the robot frame is
+  x +0.37 m, z 0.87 m on the pelvis body = the forward-fixed forearms of g1_12dof. The planner footprint for
+  these methods is the pelvis column + lethal 0.25 m, which does not cover the 0.37 m forearm reach, so the hands
+  brush a standing person. Fix options: oriented footprint with the measured 12dof extents, or the 29dof model
+  with arms held (forward reach 0.16 m). Not applied yet.
