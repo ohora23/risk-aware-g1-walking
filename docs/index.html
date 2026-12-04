@@ -61,6 +61,18 @@ ul{margin:0;padding-left:20px}li{margin-bottom:8px}
 footer{font-size:14px;color:var(--mute)}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:12px}.stat:first-child{border-top:1px solid var(--rule)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:nth-child(3){border-left:0}.steps div:nth-child(n+3){border-top:1px solid var(--rule)}}
 @media(max-width:600px){.stats,.grid,.two,.steps{grid-template-columns:1fr}.steps div{border-left:0;border-top:1px solid var(--rule)}.steps div:first-child{border-top:0}}
+.ped{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.ped img{display:block;width:100%;background:#fff;border:1px solid var(--rule)}
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin:18px 0 6px}
+.wins div{padding:12px 14px 12px 0}
+.wins .num{font-size:clamp(28px,3vw,38px)}
+.wins p{font-size:14px;color:var(--mute);margin:2px 0 0}
+table.res{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}
+table.res th,table.res td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+table.res th{color:var(--mute);font-weight:600}
+table.res tr.ours td{font-weight:700;color:var(--blue)}
+.tscroll{overflow-x:auto}
+@media(max-width:860px){.ped{grid-template-columns:1fr}.wins{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -104,6 +116,38 @@ footer{font-size:14px;color:var(--mute)}
     <figure><video src="media/perc_shelf_s5_perc3d.webm" poster="media/perc_shelf_s5_perc3d.jpg" controls muted loop playsinline preload="metadata"></video>
       <figcaption><b>Planning from what the camera saw</b><span>Head depth with noise and holes, and the perceived risk map from above: the chest-height shelf is avoided at 0.46 m.</span></figcaption></figure>
   </div>
+</div></section>
+
+
+<section class="band"><div class="wrap">
+  <h2>Person avoidance: compare at the same future time, not on a smeared map</h2>
+  <div class="ped">
+    <div>
+      <p>A person crosses the corridor timed to meet the robot (±1.5 s), and the planner knows only their <b>current velocity</b>. Painting the whole predicted path into one risk map made things worse: the robot slowed on the crossing line and stepped toward where the person was going. The 4D cost instead checks the robot's pose at rollout step <i>k</i> against the person's predicted position at the same time <i>k·dt</i>, with uncertainty that widens over time, while the speed cap looks only at where the person is now.</p>
+      <div class="wins">
+        <div><div class="num">3<small>/ 30</small></div><p>contacts with a person who never yields (18 for the smeared map, 14–16 for the other baselines); falls 3 → 0</p></div>
+        <div><div class="num">0<small>/ 30</small></div><p>contacts with a person who stops 0.5 m ahead; worst distance 0.54 m and 30/30 arrivals, the most of any method</p></div>
+        <div><div class="num">29<small>/ 30</small></div><p>successful runs against the non-yielding person, the best of the four planners</p></div>
+      </div>
+    </div>
+    <figure><img src="img/smear_vs_4d.svg" alt="Left: the old prediction paints the person's whole future path into one map, so the robot slows on the crossing line. Right: the 4D cost compares the robot and the person at the same future time, so the robot keeps walking and passes behind.">
+      <figcaption><span>Smeared map (left) vs a per-time-step check (right): by the time the robot reaches the line, the person is already past it.</span></figcaption></figure>
+  </div>
+  <div class="tscroll"><table class="res">
+    <thead><tr><th>Planner (body12 footprint, 30 seeds)</th><th>Never yields: contacts</th><th>Falls</th><th>Success</th><th>Stops ahead: contacts</th><th>Worst distance</th><th>Success</th></tr></thead>
+    <tbody>
+      <tr><td>Prediction smeared into the map</td><td>18/30</td><td>3</td><td>27/30</td><td>2/30</td><td>0.30 m</td><td>28/30</td></tr>
+      <tr><td>No prediction</td><td>16/30</td><td>3</td><td>27/30</td><td>4/30</td><td>0.19 m</td><td>27/30</td></tr>
+      <tr><td>2D binary inflation (Nav2-like)</td><td>14/30</td><td>3</td><td>27/30</td><td>4/30</td><td>0.16 m</td><td>26/30</td></tr>
+      <tr class="ours"><td>4D spatio-temporal cost</td><td>3/30</td><td>0</td><td>29/30</td><td>0/30</td><td>0.54 m</td><td>30/30</td></tr>
+    </tbody></table></div>
+  <div class="grid" style="margin-top:22px">
+    <figure><video src="media/cross_s13_ours4d.webm" poster="media/cross_s13_ours4d.jpg" controls muted loop playsinline preload="metadata"></video>
+      <figcaption><b>Person never yields · seed 13</b><span>4D cost passes behind with 0.44 m to spare in 13.6 s; on the same seed the smeared-map planner is hit and falls.</span></figcaption></figure>
+    <figure><video src="media/yield_s6_ours4d.webm" poster="media/yield_s6_ours4d.jpg" controls muted loop playsinline preload="metadata"></video>
+      <figcaption><b>Person stops 0.5 m ahead · seed 6</b><span>4D cost keeps 0.61 m and arrives in 15.0 s; the smeared-map planner touches the person and both wait until the 40 s timeout.</span></figcaption></figure>
+  </div>
+  <p class="cap">The last contacts that remained even with a stopping person were all the G1's forearms, which the 12-dof policy holds bent forward 0.37 m ahead of the pelvis. A footprint measured from the collision meshes (0.38 m forward, 0.18 m to each side) removed them. Frozen parameters v3; full numbers in the <a href="technical_report.html">technical report</a>.</p>
 </div></section>
 
 <section class="band alt"><div class="wrap two">
