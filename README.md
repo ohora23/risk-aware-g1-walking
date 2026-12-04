@@ -15,7 +15,7 @@ The pretrained walking policy is unchanged; only the layer that decides *where a
   [technical report](https://ohora23.github.io/risk-aware-g1-walking/technical_report.html) (method, equations, all
   results, failure analysis); sources in `docs/`.
 - **Camera map** — the grid can be built from a noisy virtual D435i head depth camera
-  ([mujoco-realsensor](https://github.com/ohora23/mujoco-realsensor)) with a voxel map, unknown-space risk and a
+  ([physicalai-sim2real-camera](https://github.com/ohora23/physicalai-sim2real-camera)) with a voxel map, unknown-space risk and a
   person tracker, optionally with odometry drift.
 
 <p>
@@ -170,7 +170,7 @@ Requirements: Python 3.12, `pip install -r requirements.txt`, plus two checkouts
 
 - [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym) — set `UNITREE_RL_GYM` to its path
   (uses `deploy/pre_train/g1/motion.pt` and `resources/robots/g1_description`).
-- [mujoco-realsensor](https://github.com/ohora23/mujoco-realsensor) — only for the camera map; set `REALSENSOR_ROOT`.
+- [physicalai-sim2real-camera](https://github.com/ohora23/physicalai-sim2real-camera) — only for the camera map; set `REALSENSOR_ROOT`.
 
 ```bash
 export MUJOCO_GL=egl

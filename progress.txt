@@ -85,7 +85,7 @@ Blocker: kinematic MPPI never passes the gap (tests/test_footprint.py FAILS).
 - Post-cleanup regression: all tests OK; corridor/shelf/gap seed 0 reproduce the frozen CSV rows exactly.
 
 ## Perceived map (2026-11-30, user decision: sim segmentation as detector stand-in; GT pose + drift variant)
-- perception.py: G1 head camera (87x58 deg, 212x120, pitch 25 deg) -> mujoco-realsensor SimCamera depth
+- perception.py: G1 head camera (87x58 deg, 212x120, pitch 25 deg) -> physicalai-sim2real-camera SimCamera depth
   (z^2 noise, edge holes, 0.2-10 m) + MuJoCo segmentation labels -> world points -> dense voxel map
   (log-odds, class votes, ray-sampled free space) -> per-class exact 3D EDT -> severity risk + lethal core
   + unknown-space risk (s_unknown 1.0) + tracked people (centroid + EMA velocity) through the analytic path.

@@ -3,4 +3,4 @@ mujoco>=3.3
 numpy
 opencv-python
 torch
-# external checkouts (see README): unitree_rl_gym (pretrained G1 policy) and, for the camera map, mujoco-realsensor
+# external checkouts (see README): unitree_rl_gym (pretrained G1 policy) and, for the camera map, physicalai-sim2real-camera

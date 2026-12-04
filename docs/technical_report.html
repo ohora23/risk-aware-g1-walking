@@ -132,7 +132,7 @@ pre{background:var(--panel);padding:12px 14px;overflow-x:auto;font-size:13px;lin
 <p>with <var>σ</var> = 0.25 m. The collision core exists because a pure severity Gaussian made touching a severity-1 wall cost only 1: the planner either brushed walls or froze. The grid is a dense window (8 × 6 × 2 m at 0.1 m, built in 6 ms) around the robot; a smooth field compresses poorly in an octree and MPPI needs ≈30k vectorised lookups per plan.</p>
 
 <h3>2.2 Camera-built grid</h3>
-<p>A head camera (87° × 58°, 212 × 120) renders depth through mujoco-realsensor's sensor model (z² noise, edge holes, 0.2–10 m); MuJoCo segmentation supplies class labels as a stand-in for a detector. Points update a world-fixed voxel map with log-odds <var>L</var> ← clip(<var>L</var> + 0.85 per hit, − 0.4 per ray pass); a voxel is occupied when <var>L</var> &gt; 1.0, i.e. after two hits. Per class, an exact 3D Euclidean distance transform (2D per layer, exact 1D lower envelope along z) gives <var>d<sub>k</sub></var>. Unseen voxels add <var>R<sub>u</sub></var> = <var>s<sub>u</sub></var> exp(−<var>d<sub>u</sub></var><sup>2</sup>/2<var>σ</var><sup>2</sup>), <var>s<sub>u</sub></var> = 1, combined by max, which slows the robot into unexplored space. The robot's own footprint column is cleared each tick. People are not mapped; a tracker takes the centroid of their points and an EMA velocity. A drift variant integrates odometry with 1 % scale error and 0.5°/m yaw drift and builds the map in that frame; the goal stays fixed in the map frame.</p>
+<p>A head camera (87° × 58°, 212 × 120) renders depth through physicalai-sim2real-camera's sensor model (z² noise, edge holes, 0.2–10 m); MuJoCo segmentation supplies class labels as a stand-in for a detector. Points update a world-fixed voxel map with log-odds <var>L</var> ← clip(<var>L</var> + 0.85 per hit, − 0.4 per ray pass); a voxel is occupied when <var>L</var> &gt; 1.0, i.e. after two hits. Per class, an exact 3D Euclidean distance transform (2D per layer, exact 1D lower envelope along z) gives <var>d<sub>k</sub></var>. Unseen voxels add <var>R<sub>u</sub></var> = <var>s<sub>u</sub></var> exp(−<var>d<sub>u</sub></var><sup>2</sup>/2<var>σ</var><sup>2</sup>), <var>s<sub>u</sub></var> = 1, combined by max, which slows the robot into unexplored space. The robot's own footprint column is cleared each tick. People are not mapped; a tracker takes the centroid of their points and an EMA velocity. A drift variant integrates odometry with 1 % scale error and 0.5°/m yaw drift and builds the map in that frame; the goal stays fixed in the map frame.</p>
 
 <h3>2.3 Moving people: spatio-temporal cost</h3>
 <p>Agent <var>j</var> observed now at (<var>p<sub>j</sub></var>, <var>v<sub>j</sub></var>) is evaluated at the time <var>t<sub>k</sub></var> = (<var>k</var>+1)Δ<var>t</var> of rollout step <var>k</var>, with uncertainty growing in time (<var>σ<sub>v</sub></var> = 0.15 m/s):</p>
@@ -296,12 +296,12 @@ pre{background:var(--panel);padding:12px 14px;overflow-x:auto;font-size:13px;lin
 <li>Trigger the crossing person on the robot's position so every method meets it, and evaluate the camera 4D planner over 100 seeds.</li>
 <li>A real detector or injected label noise; real odometry/SLAM (e.g. KISS-ICP) and an octree or nvblox map.</li>
 <li>CVaR instead of the maximum over the rollout, interactive pedestrian models, data-driven severities.</li>
-<li>Whole-body responses (ducking under the shelf) with a motion tracker such as SuperMimic, then transfer to a real G1 with a D435i calibrated through mujoco-realsensor.</li>
+<li>Whole-body responses (ducking under the shelf) with a motion tracker such as SuperMimic, then transfer to a real G1 with a D435i calibrated through physicalai-sim2real-camera.</li>
 </ol>
 
 <h2>8. Reproducibility</h2>
 <p>Frozen parameter hashes (sha256 prefixes): v2 <code>params.json 3ba09cb8</code>, <code>params_gap.json 6f387727</code>, <code>params_perc.json eccb6344</code>, <code>params_gap_perc.json 39d63592</code>; v3 <code>params_v3.json 76dab463</code>, <code>params_perc_v3.json 3292be3b</code>. Superseded v1 hashes and every design change with its evidence are in <code>progress.txt</code>.</p>
-<pre>export MUJOCO_GL=egl UNITREE_RL_GYM=/path/to/unitree_rl_gym REALSENSOR_ROOT=/path/to/mujoco-realsensor
+<pre>export MUJOCO_GL=egl UNITREE_RL_GYM=/path/to/unitree_rl_gym REALSENSOR_ROOT=/path/to/physicalai-sim2real-camera
 python eval.py                    # shelf + corridor (v2)
 python eval.py --gap              # narrow gap
 python eval.py --perc             # camera map, drift
@@ -314,7 +314,7 @@ for t in tests/test_*.py; do python $t; done</pre>
 <li>A. Hornung et al., "OctoMap: an efficient probabilistic 3D mapping framework based on octrees," Autonomous Robots, 2013.</li>
 <li>S. Macenski et al., "The Marathon 2: a navigation system," IROS 2020 (Nav2 costmaps).</li>
 <li>P. F. Felzenszwalb, D. P. Huttenlocher, "Distance transforms of sampled functions," Theory of Computing, 2012.</li>
-<li>Unitree Robotics, unitree_rl_gym (pretrained G1 policy). MuJoCo, Google DeepMind. mujoco-realsensor (virtual camera model).</li>
+<li>Unitree Robotics, unitree_rl_gym (pretrained G1 policy). MuJoCo, Google DeepMind. physicalai-sim2real-camera (virtual camera model).</li>
 </ol>
 </div>
 </main>
