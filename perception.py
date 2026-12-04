@@ -1,4 +1,4 @@
-"""Perceived risk map: G1 head depth camera (mujoco-realsensor) -> world points -> voxel map -> risk grid.
+"""Perceived risk map: G1 head depth camera (physicalai-sim2real-camera) -> world points -> voxel map -> risk grid.
 
 Geometry comes from a noisy virtual D435i depth image; class labels come from MuJoCo segmentation as a stand-in
 for a perfect detector. The map lives in the *estimated* odometry frame (Localizer adds drift), so a drifting
@@ -16,11 +16,11 @@ import numpy as np
 
 from risk import RiskGrid, signed_distance
 
-# mujoco-realsensor (github.com/ohora23/mujoco-realsensor) checkout; override with REALSENSOR_ROOT
+# physicalai-sim2real-camera (github.com/ohora23/physicalai-sim2real-camera) checkout; override with REALSENSOR_ROOT
 sys.path.insert(0, os.environ.get("REALSENSOR_ROOT", os.path.expanduser("~/0_AI/mujoco_sensor_plugin")))
 from physicalai_sim2real_camera import CameraConfig, SimCamera  # noqa: E402
 
-# D435i depth: 87 x 58 deg FOV, decimated to 212 x 120; z^2 noise, edge holes, 0.2-10 m (mujoco-realsensor's
+# D435i depth: 87 x 58 deg FOV, decimated to 212 x 120; z^2 noise, edge holes, 0.2-10 m (physicalai-sim2real-camera's
 # TYPICAL_UNCALIBRATED depth fields; placeholders, not a calibrated unit)
 DEPTH_CFG = dict(width=212, height=120, depth_sigma_a=0.001, depth_sigma_b=0.0036, depth_min_m=0.2,
                  depth_max_m=10.0, depth_edge_hole_px=2)
@@ -79,7 +79,7 @@ class Localizer:
 
 
 class HeadSensor:
-    """Depth (mujoco-realsensor) + segmentation from the same pinhole head camera -> labelled world points."""
+    """Depth (physicalai-sim2real-camera) + segmentation from the same pinhole head camera -> labelled world points."""
 
     def __init__(self, walker, stride=2):
         m = walker.m
